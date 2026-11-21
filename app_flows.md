@@ -800,7 +800,7 @@ Lo que quedaba de E9. Usa los turnos fijos (PR #28 de la API) y la vista previa 
 - **Dar de baja un turno fijo** cancela sus fechas desde hoy; las pasadas quedan.
 - **Dar de baja un socio** cancela en la misma operación todas sus reservas desde ahora, sueltas y de turnos fijos, y la confirmación lo avisa.
 - **Un bloqueo gana también sobre turnos fijos y actividades**: cancela solo las fechas que pisa, el turno sigue las demás semanas, y la confirmación las lista junto con las reservas sueltas (§4.5).
-- **Socio en mora**: avisa y deja crear el turno fijo, igual que una reserva suelta.
+- **Socio en mora**: avisa y deja crear el turno fijo, igual que una reserva suelta. **Renovar no avisa** (decisión del 2026-11-21): la hoja no tiene la mora del socio, y la respuesta de la API la trae recién después de renovar.
 - **Duración**: 1 hora, 1 hora y media o 2 horas, las mismas que la reserva suelta.
 - **"Próximos turnos" del Inicio** (§3.2.1): las reservas confirmadas de hoy que todavía no terminaron, de todas las canchas y de cualquier origen, las primeras y *Ver agenda*. Sale de `GET /api/reservations?date=` del día, sin endpoint nuevo.
 

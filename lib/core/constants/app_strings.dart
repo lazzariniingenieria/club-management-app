@@ -769,7 +769,7 @@ class AppStrings {
       '$time · $reason';
 
   static String reservationOverdueWarning(String name, int days) =>
-      '$name tiene $days días de mora. Podés reservar igual.';
+      '$name tiene ${daysOverdueBadge(days)}. Podés reservar igual.';
 
   static const List<String> weekdayNames = [
     'lunes',
@@ -887,7 +887,7 @@ class AppStrings {
   static String recurringSlotExpiredOn(String day) => 'Venció el $day';
 
   static String recurringSlotOverdueWarning(String name, int days) =>
-      '$name tiene $days días de mora. Podés crear el turno igual.';
+      '$name tiene ${daysOverdueBadge(days)}. Podés crear el turno igual.';
 
   static String recurringSlotDeactivateTitle(String holder) =>
       '¿Dar de baja el turno fijo de $holder?';
