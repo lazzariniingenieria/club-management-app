@@ -14,6 +14,8 @@ Fuente de verdad única de lo que la API expone. Ante una duda sobre endpoints, 
 
 **La baja de un admin vinculado a un socio y la promoción de un socio a admin** (`PATCH /api/admins/{id}/deactivate`, `POST /api/admins/promote` y `role` en `AdminResponse`, §5) vienen del [PR #35](https://github.com/lazzariniingenieria/club-management-api/pull/35) de la API. **Está en `develop` (test) desde el 2026-12-01 (`614d9fd`), y todavía no en `main` (producción).** Se verificó contra el commit del merge, que sumó dos `400`: vincular un socio a un admin dado de baja, y promover la cuenta de un socio dado de baja.
 
+**Los pagos propios del socio** (`GET /api/me/payments`, §6) vienen del [PR #34](https://github.com/lazzariniingenieria/club-management-api/pull/34) de la API. **Está en `develop` (test) desde el 2026-12-01 (`8522751`), y todavía no en `main` (producción).**
+
 **Cómo se refresca**: releer `controller/`, `dto/`, `entity/`, `security/` (incluido `JwtAuthenticationFilter`), `config/SecurityConfig`, `exception/GlobalExceptionHandler` y `db/migration/` — eso es todo el contrato. Actualizar lo que cambió y mover el commit de arriba.
 
 **Qué no va acá**: pantallas, flujos y entregas van en [app_flows.md](app_flows.md); reglas de código, en [CLAUDE.md](CLAUDE.md).
@@ -127,8 +129,9 @@ Cortan así todas las sesiones de una cuenta, y además le revocan los refresh t
 | `/api/members/**`, `/api/family-groups/**`, `/api/payments/**`, `/api/courts/**`, `/api/reservations/**`, `/api/recurring-slots/**` | `ADMIN`, `SUPER_ADMIN` |
 | `/api/members/{memberId}/account` y `PATCH …/account/password` (PR #33), dentro de `/api/members/**` | `ADMIN`, `SUPER_ADMIN`: un token `MEMBER` → `403` |
 | `/api/clubs/me` (`GET` y `PATCH`) | `ADMIN`, `SUPER_ADMIN` |
+| `GET /api/me/payments` (PR #34) | `MEMBER`, `ADMIN`, `SUPER_ADMIN` |
 
-**Un token con `role = MEMBER` no entra a ningún endpoint implementado.** Puede autenticarse y nada más.
+**Un token con `role = MEMBER` solo entra a `GET /api/me/payments`.** En todo lo demás da `403`.
 
 `401` es sesión ausente, inválida o vencida; `403` es rol insuficiente. Los emite la cadena de filtros de Spring Security, no el handler global, así que **ninguno de los dos trae cuerpo de error**: para esos dos códigos se decide solo por status code.
 
@@ -466,6 +469,20 @@ Registra los pagos de **varios socios en una sola transacción**: `{ "payments":
 
 Historial del socio por `periodCovered` descendente. **Por defecto oculta los pagos anulados**: con `?includeVoided=true` los incluye, con `voidedAt`, `voidedByUserId` y `voidReason` cargados. `404` si el socio no es del club.
 
+### `GET /api/me/payments` — los pagos propios del socio
+
+PR #34. Para **cualquier cuenta vinculada a un socio** (`MEMBER`, o un admin con `memberId`): el socio sale del `memberId` del token, nunca de la URL, así que nadie puede pedir los pagos de otro. `200`, o `404` si la cuenta no tiene socio vinculado (un admin sin socio, o el `SUPER_ADMIN`).
+
+```json
+{ "lastPeriodCovered": "2026-11-01", "daysOverdue": 0,
+  "payments": [ { "id": 81, "amount": 15000.00, "paidAt": "2026-11-05T13:20:00Z",
+                  "periodCovered": "2026-11-01", "paymentMethod": "CASH" } ] }
+```
+
+- `payments` trae **solo los pagos no anulados**, por `periodCovered` descendente. No expone quién lo cargó, quién lo anuló ni el motivo, **ni quién pagó** cuando lo hizo un familiar.
+- `lastPeriodCovered` es el del primer pago (`null` si nunca pagó). `daysOverdue` se calcula igual que en `GET /api/payments/delinquency` (§7) y es `0` si el socio está dado de baja.
+- No trae ni el nombre ni el estado del socio.
+
 ### `PATCH /api/payments/{paymentId}/void`
 
 Anula un pago: body opcional `{ "reason": "..." }` (≤ 150; vacío o en blanco se guarda como `null`). Lo puede hacer **cualquier `ADMIN` o `SUPER_ADMIN`**. Devuelve el pago con los tres campos de anulación cargados.
@@ -609,9 +626,9 @@ Verificado por ausencia en `develop`. La columna de entregas refiere a [app_flow
 | Mostrar a un ADMIN quién cargó o anuló un pago: `recordedByUserId` y `voidedByUserId` no se pueden traducir a una persona (`GET /api/admins` es solo para SUPER_ADMIN y un admin no tiene nombre) | "Quién lo cargó" en el detalle del pago |
 | Datos de contacto del club en `GET /api/clubs/me` | El canal de contacto de Recuperar contraseña (E11) |
 | Asignar grupo en el alta y en la edición de forma pareja: `POST /api/members` acepta `familyGroupId` y `PATCH` no | Nada hoy: el grupo se arma desde las cuotas del socio (E6.5) |
-| Flag de "debe cambiar la contraseña en el próximo ingreso" | El cambio de contraseña del primer ingreso del socio en `/login/activate` (E12+) |
 | Dar de baja solo la cuenta de un socio, sin darlo de baja a él | Nada hoy: la cuenta sigue al socio (§5) |
-| Cualquier endpoint que acepte un token `MEMBER` (§4) | **E12+ completa** |
+| Reservas propias y cambio de contraseña de un `MEMBER` ([PR #37](https://github.com/lazzariniingenieria/club-management-api/pull/37), abierto) | Las reservas y el cambio de contraseña del socio (E12+) |
+| Los datos del socio para el propio socio (nombre, grupo familiar): `/api/me` solo tiene `/payments`, y `GET /api/clubs/me` es solo de admins | El encabezado con el nombre y el grupo familiar en la superficie del socio; el nombre del club |
 | `POST /api/auth/logout` con revocación | Nada: el logout es local, y el refresh descartado vence solo |
 | Listado de clubes y nombre real configurado | Selector de club. `GET /api/clubs/me` ya da el club del token, con un nombre provisorio |
 

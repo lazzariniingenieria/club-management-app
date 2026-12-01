@@ -48,7 +48,7 @@ El **superAdmin comparte el shell del admin**: su único delta es la gestión de
 | :--- | :--- | :--- |
 | Splash / Bootstrap | `/` | ✅ Implementada — resuelve sesión persistida y redirige (§3.1.1) |
 | Login | `/login` | ✅ Implementada |
-| Primer ingreso | `/login/activate` | A construir, **y ya no es un auto-registro** (decisión del 2026-11-15): la cuenta del socio la crea un admin, que le da la contraseña inicial, igual que el super admin con los admins. Desde E12a el admin la crea y le restablece la contraseña en la ficha del socio (§4.2.1). Qué hace esta pantalla queda por definir junto con E12+ — la candidata es el cambio de contraseña del primer ingreso, que necesita un flag que la API no tiene ([backend_api.md](backend_api.md) §10). El CTA `AppStrings.loginFirstTimeUser` ya existe |
+| Primer ingreso | — | **No existe** (decisión del 2026-12-01): la cuenta del socio la crea un admin, que le da la contraseña inicial en persona (§4.2.1), y el primer ingreso **no obliga a cambiarla**. El login no tiene el link "Es mi primera vez aquí": el socio entra con su DNI y esa contraseña como cualquiera |
 | Recuperar contraseña | `/login/forgot` | ✅ Implementada — **pantalla informativa**, no formulario (§3.1.2) |
 
 #### 3.1.1 Splash — no es una pantalla instantánea
@@ -180,14 +180,14 @@ Si el club no carga, el bloque Club muestra el aviso con *Reintentar* y el resto
 
 ### 3.3 Shell del Socio
 
-Se construye recién con el admin terminado (E12+). Cuatro tabs con ícono y etiqueta:
+Cuatro tabs con ícono y etiqueta (decisión del 2026-12-01). Desde E12c existe el shell con *Inicio*, *Cuotas* y *Perfil* funcionando y *Reservas* en "Próximamente" hasta que la API tenga las reservas propias ([backend_api.md](backend_api.md) §10):
 
 | Tab | Ruta | Pantallas |
 | :--- | :--- | :--- |
-| Inicio | `/home` | Próxima reserva, estado de cuota, atajos, avisos |
+| Inicio | `/home` | Estado de cuota (toca y lleva a *Cuotas*) · acceso rápido a reservar y próximo turno, cuando estén las reservas propias |
 | Reservas | `/reservations` | Mis reservas · elegir cancha → horario → confirmar · detalle |
-| Cuotas | `/payments` | Estado de cuota + historial · detalle de pago |
-| Perfil | `/profile` | Mi perfil · grupo familiar · turnos fijos · cambiar contraseña · logout |
+| Cuotas | `/payments` | Estado de cuota + historial · detalle de pago (E12c) |
+| Perfil | `/profile` | Cerrar sesión (E12c) · cambiar contraseña, mi perfil y grupo familiar cuando la API los exponga al socio |
 
 ---
 
@@ -497,8 +497,7 @@ Estructura de [app_router.dart](lib/core/router/app_router.dart), construida en 
 ```
 GoRouter
 ├── /                              → SplashScreen (resuelve sesión)
-├── /login                          (+ /forgot ← E11; /activate ← primer ingreso del socio, E12+)
-├── /member                         → superficie del socio en preparación
+├── /login                          (+ /forgot ← E11)
 ├── StatefulShellRoute (admin + superAdmin)
 │   ├── branch: /admin              → Inicio
 │   ├── branch: /admin/members       → Socios  ?filter=all|overdue|inactive · ?view=groups
@@ -520,7 +519,7 @@ Una ruta con un `:familyGroupId` que no es un número vuelve a Socios, igual que
 │   ├── /admin/reservations/new  (+ /confirm)        ← nueva reserva (E9c)
 │   ├── /admin/reservations/recurring  (+ /new, /new/confirm, /detail)  ← turnos fijos (E9d)
 │   └── /admin/admins   (+ /new, /:adminId/edit)      ← solo superAdmin
-└── StatefulShellRoute (socio)      → E12+
+└── StatefulShellRoute (socio)      ← E12c
     ├── branch: /home
     ├── branch: /reservations
     ├── branch: /payments
@@ -535,7 +534,7 @@ Una ruta con un `:familyGroupId` que no es un número vuelve a Socios, igual que
 
 1. Sin sesión + ruta protegida → `/login`.
 2. Con sesión + ruta de auth → shell según rol.
-3. `member` mientras su shell no exista → pantalla explícita de "la app para socios está en preparación", no un redirect a rutas inexistentes.
+3. `member` fuera de su shell (incluido `/admin/*`) → `/home`. El admin y el superAdmin fuera de `/admin/*` (incluido el shell del socio) → `/admin`.
 4. `member` intentando `/admin/*` → fuera de la superficie admin.
 5. `admin` intentando `/admin/admins` → fuera; solo `superAdmin`.
 6. Sesión expirada (401 no recuperable del interceptor) → `/login` con mensaje de sesión vencida.
@@ -609,10 +608,11 @@ La columna **Falta backend** dice si la entrega necesita algo que la API todaví
 | E9c | Agenda del día y reservas puntuales: reservar y cancelar | No bloquea: usa el PR #27 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #24) |
 | E9d | Turnos fijos y bloqueo con reservas afectadas | No bloquea: usa los PR #28 y #29 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #25 a #27) |
 | E10 | Reporte de cuotas cobradas en PDF (lo genera el backend) | No bloquea: el endpoint está en `develop` y todavía no en `main` | ✅ Entregada (PR #14) — detrás de `FEE_RECEIPTS_ENABLED` hasta que el endpoint llegue a `main` |
-| E11 | Recuperar contraseña (informativa) | No bloquea | ✅ Entregada (PR #14). El primer ingreso del socio (`/login/activate`) no es parte de E11: va con E12+ |
-| E12a | Cuenta del socio para la app: el admin la crea y le restablece la contraseña desde la ficha del socio | Usa el PR #33 de la API, en `develop` desde el 2026-12-01 | 🚧 En revisión (PR #29) |
-| E12b | Admin ↔ socio: la baja de un admin vinculado lo deja como socio, y el superAdmin hace administrador a un socio | Usa el PR #35 de la API, en `develop` desde el 2026-12-01 | 🚧 En revisión (PR #30) |
-| E12+ | Superficie del socio completa, incluido el primer ingreso | **Bloqueada** | — |
+| E11 | Recuperar contraseña (informativa) | No bloquea | ✅ Entregada (PR #14). No hay pantalla de primer ingreso (§3.1) |
+| E12a | Cuenta del socio para la app: el admin la crea y le restablece la contraseña desde la ficha del socio | No bloquea: usa el PR #33 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #29) |
+| E12b | Admin ↔ socio: la baja de un admin vinculado lo deja como socio, y el superAdmin hace administrador a un socio | No bloquea: usa el PR #35 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #30) |
+| E12c | Superficie del socio: shell de cuatro tabs, estado de cuota e historial propios | No bloquea: usa el PR #34 de la API, ya en `develop` y todavía no en `main` | 🚧 En revisión |
+| E12+ | Reservas propias y cambio de contraseña del socio | **Bloqueada**: el PR #37 de la API está abierto | — |
 
 ### E1 — Migración de paleta y theming
 
@@ -768,7 +768,7 @@ El flujo §4.4 sobre `/api/reservations` (PR #27 de la API). Los turnos fijos y 
 
 - **Dar de baja una cancha cancela sus reservas desde ahora** (decisión de producto). No suma texto a ninguna pantalla: el aviso va solo en el diálogo de confirmación que ya existía, con una frase fija ("Se cancelan las reservas que tenga desde ahora y se dan de baja sus turnos fijos. No se va a poder reservar hasta que la reactives"; la mención de los turnos fijos se sumó en E9d). No se muestra cuántas son. La agenda se recarga sola cuando cambia una cancha.
 
-**Pendiente**: el card "Próximos turnos" del Inicio (§3.2.1); bloquear sobre reservas existentes (§4.5).
+El card "Próximos turnos" del Inicio (§3.2.1) y bloquear sobre reservas existentes (§4.5), que quedaban pendientes acá, se entregaron con E9d (PR #25 y #27).
 
 **Terminado cuando**: con `courtsEnabled` aparece el tab y sin el flag no; el admin ve la agenda de cualquier día, reserva para un socio en cuatro toques más la confirmación, ve el aviso de mora, no puede elegir un horario ocupado, bloqueado o pasado, y cancela una reserva con confirmación; hay tests de la disponibilidad, del armado de la agenda, del mapeo y del flujo.
 
@@ -841,7 +841,7 @@ Primer paso de la etapa 3: sin cuenta no hay superficie del socio. **Reemplaza a
 
 - **La cuenta sigue al socio** (la API la desactiva con la baja y le copia el DNI al editarlo): la card muestra "Cuenta suspendida" sin acciones, el formulario del socio explica el `400` de borrar el DNI, y el fake toma de la ficha el DNI y el estado de la cuenta.
 
-**Pendiente** (próximo corte, [backend_api.md](backend_api.md) §10): el cambio de contraseña del primer ingreso, y la superficie del socio.
+**Pendiente**: la superficie del socio (E12c en adelante). El primer ingreso **no obliga a cambiar la contraseña** (decisión del 2026-12-01, §3.1).
 
 **Terminado cuando**: con `memberAppEnabled`, el admin crea la cuenta de un socio activo con DNI desde su ficha y le restablece la contraseña; sin DNI la card lo pide, sin botón; un socio administrador muestra su cuenta sin acciones; sin el flag, o con el socio dado de baja y sin cuenta, la card no aparece; con el socio dado de baja y con cuenta, la card la muestra suspendida; borrarle el DNI a un socio con cuenta se explica en el campo; un fallo de la cuenta no tapa la ficha y se reintenta desde la card; un `409` se explica y la card se recarga; hay tests del mapeo, del fake, del repositorio, de los casos de uso, del Cubit y del flujo en la ficha.
 
@@ -858,6 +858,19 @@ Sigue a E12a y consume el PR #35 de la API. Un admin vinculado a un socio es la 
 - **Los fakes siguen las reglas del merge**: la cuenta de socio sigue al socio (DNI, baja y reactivación), no se vincula un socio a un admin dado de baja (`400`) ni se promueve la cuenta de un socio dado de baja (`400`), y la baja de un admin vinculado a un socio dado de baja deja la cuenta inactiva.
 
 **Terminado cuando**: la baja de un admin vinculado usa su diálogo, dice que sigue como socio y lo saca del listado, y su ficha muestra la cuenta de socio; la de un admin sin socio sigue igual; el superAdmin hace administrador a un socio activo con cuenta desde su ficha, y un admin no ve la acción; un timeout que entró cuenta como hecho; hay tests del fake, del data source, del repositorio, de los casos de uso, del Cubit y de los dos flujos.
+
+### E12c — Superficie del socio: shell y cuotas propias
+
+Primera entrega que ve el socio. Consume `GET /api/me/payments` (PR #34 de la API, [backend_api.md](backend_api.md) §6). Reemplaza la pantalla de "en preparación".
+
+- **Shell del socio** (§3.3) con cuatro tabs y el mismo comportamiento de atrás que el del admin. El estado de cuota se carga una vez para *Inicio* y *Cuotas*, y se refresca deslizando en cualquiera de las dos.
+- **Estado de cuota en meses**, no en días (decisión del 2026-12-01): "Cuota al día" / "Pagaste hasta noviembre 2026", o "Tenés 2 cuotas sin pagar" con los meses y "Para pagar, acercate a la administración del club." Los meses van del siguiente al último pago hasta el actual; si nunca pagó, el primero sale de restarle a hoy los `daysOverdue` de la API, que ya trae el umbral de mora del backend. No hay pago en línea: pagar es ver qué debe y cómo pagarlo.
+- **Historial** con `ListView` perezoso: mes, fecha de pago, medio e importe. Cada fila abre una hoja de detalle sin acciones. La API no trae quién pagó ni los anulados.
+- **Reservas** en "Próximamente" y **Perfil** con *Cerrar sesión* y cómo pedir otra contraseña.
+- **Estados** de §5: skeleton, sin conexión y error del servidor con *Reintentar*, e historial vacío.
+- **Login** sin "Es mi primera vez aquí" (§3.1). El socio del fake (DNI `33333333`) es María Álvarez (socia 2), y sus cuotas salen del fake de pagos.
+
+**Terminado cuando**: un socio que ingresa cae en *Inicio* con su estado de cuota y no puede entrar a `/admin/*`, y un admin no puede entrar al shell del socio; *Cuotas* muestra el estado y el historial, y cada pago abre su detalle; los estados de carga, error y vacío se ven y se reintentan; hay tests del cálculo de meses, del parseo, del Cubit, de los guards y del flujo.
 
 El orden E4 → E5 → E6 → E10 es intencional: listado antes de escrituras, y el reporte al final porque lista los pagos que E6 registra y depende de un filtro que el backend todavía no tiene.
 
