@@ -175,6 +175,19 @@ void main() {
     expect(sectionLabel, findsNothing);
   });
 
+  testWidgets('a deactivated member with an account shows it suspended', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => members.setMemberActive(memberWithAccount, isActive: false),
+    );
+
+    await openLedger(tester, memberWithAccount);
+
+    expect(find.text(AppStrings.memberAccountSuspended), findsOneWidget);
+    expect(find.text(AppStrings.memberAccountResetAction), findsNothing);
+  });
+
   testWidgets('a club with the member app off shows no card', (tester) async {
     await openLedger(
       tester,

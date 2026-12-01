@@ -307,11 +307,14 @@ Socios ──[fila]──► Ficha del socio ─────────┼─�
 | Sin cuenta, socio con DNI | "Todavía no tiene cuenta" + *Crear cuenta*: la misma hoja de contraseña que *Restablecer contraseña* de los admins (§4.3), con el aviso "Dale esta contraseña al socio en persona. Ingresa con su DNI y esta contraseña." Al guardar, "Cuenta creada" y la card muestra la cuenta |
 | Sin cuenta, socio sin DNI | "Para crear la cuenta, cargale el DNI al socio." Sin botón: el DNI se carga con el lápiz del encabezado |
 | Sin cuenta, socio dado de baja | La card no se muestra |
-| Con cuenta de socio | "Ingresa con el DNI 30.111.222" — el DNI **de la cuenta**, que puede no ser el del socio si después se lo editó — + *Restablecer contraseña*, con el aviso de que se cierran sus sesiones abiertas y que se la dé en persona. Al guardar, "Contraseña restablecida". Un socio dado de baja que ya tenía cuenta la sigue viendo |
+| Con cuenta de socio | "Ingresa con el DNI 30.111.222" — el DNI **de la cuenta**, que la API mantiene igual al del socio — + *Restablecer contraseña*, con el aviso de que se cierran sus sesiones abiertas y que se la dé en persona. Al guardar, "Contraseña restablecida" |
+| Con cuenta de socio, socio dado de baja | "Cuenta suspendida" / "No puede ingresar mientras el socio esté dado de baja." sin acciones: la API desactiva la cuenta con la baja y la reactiva con el socio |
 | El socio es administrador | "Ingresa con su cuenta de administrador." sin acciones: esa contraseña se restablece desde Administradores |
 | Club sin `memberAppEnabled` | La card no se muestra |
 
 Si al crear la cuenta ya hay una con ese DNI, o el socio ya tiene una (otro admin la creó mientras tanto), la hoja dice "Ya hay una cuenta con el DNI de este socio en el club." y la card se recarga al cerrarla. Si el alta se rechaza por otro motivo (el socio se dio de baja, se le borró el DNI o el club apagó la app del socio) o la cuenta ya no está al restablecer, la hoja muestra el aviso genérico de guardado y la card también se recarga al cerrarla. Los errores se distinguen por status code, nunca por el texto ([backend_api.md](backend_api.md) §5). Un servidor que no responde a tiempo al crear se avisa como falta de conexión: si el alta había entrado, el reintento da el aviso de cuenta existente y, al cerrar, la card la muestra.
+
+En el formulario del socio, borrarle el DNI a un socio con cuenta da `400`: el campo DNI dice "Tiene cuenta para la app: el DNI no se puede borrar". El `409` de DNI en la edición puede venir también de una cuenta de admin, así que el aviso dice "Ya hay otro socio o una cuenta del club con este DNI".
 
 **Anular un pago**: tocar una fila del historial abre el **detalle** (los mismos datos y la fecha de carga; quién lo cargó queda pendiente de backend, [backend_api.md](backend_api.md) §10) con la acción *Anular pago*, que pide confirmación en una segunda hoja:
 
@@ -604,7 +607,7 @@ La columna **Falta backend** dice si la entrega necesita algo que la API todaví
 | E9d | Turnos fijos y bloqueo con reservas afectadas | No bloquea: usa los PR #28 y #29 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #25 a #27) |
 | E10 | Reporte de cuotas cobradas en PDF (lo genera el backend) | No bloquea: el endpoint está en `develop` y todavía no en `main` | ✅ Entregada (PR #14) — detrás de `FEE_RECEIPTS_ENABLED` hasta que el endpoint llegue a `main` |
 | E11 | Recuperar contraseña (informativa) | No bloquea | ✅ Entregada (PR #14). El primer ingreso del socio (`/login/activate`) no es parte de E11: va con E12+ |
-| E12a | Cuenta del socio para la app: el admin la crea y le restablece la contraseña desde la ficha del socio | No bloquea: usa el PR #33 de la API, **todavía abierto** | 🚧 En revisión (PR #29) |
+| E12a | Cuenta del socio para la app: el admin la crea y le restablece la contraseña desde la ficha del socio | Usa el PR #33 de la API, en `develop` desde el 2026-12-01 | 🚧 En revisión (PR #29) |
 | E12+ | Superficie del socio completa, incluido el primer ingreso | **Bloqueada** | — |
 
 ### E1 — Migración de paleta y theming
@@ -825,16 +828,18 @@ El último requisito de la Etapa 1 de V6 sin pantalla. Las decisiones están en 
 
 ### E12a — Cuenta del socio para la app (admin)
 
-Primer paso de la etapa 3: sin cuenta no hay superficie del socio. **Reemplaza al registro con DNI y matching automático del documento V7**: la cuenta la crea un admin para un socio ya cargado y le da la contraseña en persona (§3.1). Las pantallas están en §4.2.1; el contrato, en [backend_api.md](backend_api.md) §5 (PR #33 de la API, abierto). Un `MEMBER` que ingresa sigue viendo "en preparación" (§6): la superficie del socio va en las entregas que siguen.
+Primer paso de la etapa 3: sin cuenta no hay superficie del socio. **Reemplaza al registro con DNI y matching automático del documento V7**: la cuenta la crea un admin para un socio ya cargado y le da la contraseña en persona (§3.1). Las pantallas están en §4.2.1; el contrato, en [backend_api.md](backend_api.md) §5 (PR #33 de la API). Un `MEMBER` que ingresa sigue viendo "en preparación" (§6): la superficie del socio va en las entregas que siguen.
 
 - **Feature `member_accounts`** con sus tres capas. `MemberAccount` lleva el DNI y el rol **de la cuenta** (`member` o `admin`); solo una cuenta de socio se puede restablecer desde acá.
 - **`Club.memberAppEnabled`**, leído de `/api/clubs/me` (ausente = `false`). La card tiene su propio Cubit, que lee el club y después la cuenta: un fallo de cualquiera de los dos queda en la card.
 - **La hoja de contraseña nueva** (`NewPasswordSheet`) recibe opcionalmente cómo explicar cada falla, para el `409` del alta. Los admins siguen igual.
 - **Fake** con una cuenta de socio (María Álvarez), el socio vinculado a un admin del fake de admins con su cuenta de administrador, y el resto sin cuenta. Aplica las mismas reglas que la API: `400` sin el flag, socio dado de baja o sin DNI; `409` si el socio ya tiene cuenta o el DNI ya lo usa otra cuenta; `404` si no es del club o no tiene cuenta de socio al restablecer. El fake del club arranca con el flag prendido.
 
-**Pendiente** (próximo corte, [backend_api.md](backend_api.md) §10): cortar la cuenta al dar de baja al socio, sincronizar el DNI de la cuenta, el cambio de contraseña del primer ingreso, y la superficie del socio.
+- **La cuenta sigue al socio** (la API la desactiva con la baja y le copia el DNI al editarlo): la card muestra "Cuenta suspendida" sin acciones, el formulario del socio explica el `400` de borrar el DNI, y el fake toma de la ficha el DNI y el estado de la cuenta.
 
-**Terminado cuando**: con `memberAppEnabled`, el admin crea la cuenta de un socio activo con DNI desde su ficha y le restablece la contraseña; sin DNI la card lo pide, sin botón; un socio administrador muestra su cuenta sin acciones; sin el flag, o con el socio dado de baja y sin cuenta, la card no aparece; un fallo de la cuenta no tapa la ficha y se reintenta desde la card; un `409` se explica y la card se recarga; hay tests del mapeo, del fake, del repositorio, de los casos de uso, del Cubit y del flujo en la ficha.
+**Pendiente** (próximo corte, [backend_api.md](backend_api.md) §10): el cambio de contraseña del primer ingreso, y la superficie del socio.
+
+**Terminado cuando**: con `memberAppEnabled`, el admin crea la cuenta de un socio activo con DNI desde su ficha y le restablece la contraseña; sin DNI la card lo pide, sin botón; un socio administrador muestra su cuenta sin acciones; sin el flag, o con el socio dado de baja y sin cuenta, la card no aparece; con el socio dado de baja y con cuenta, la card la muestra suspendida; borrarle el DNI a un socio con cuenta se explica en el campo; un fallo de la cuenta no tapa la ficha y se reintenta desde la card; un `409` se explica y la card se recarga; hay tests del mapeo, del fake, del repositorio, de los casos de uso, del Cubit y del flujo en la ficha.
 
 El orden E4 → E5 → E6 → E10 es intencional: listado antes de escrituras, y el reporte al final porque lista los pagos que E6 registra y depende de un filtro que el backend todavía no tiene.
 

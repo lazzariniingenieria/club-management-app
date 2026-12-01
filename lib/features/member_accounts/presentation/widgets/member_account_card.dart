@@ -104,6 +104,12 @@ class MemberAccountCard extends StatelessWidget {
     if (!account.canResetPassword) {
       return const _AccountCardBody(title: AppStrings.memberAccountAdmin);
     }
+    if (!account.isActive) {
+      return const _AccountCardBody(
+        title: AppStrings.memberAccountSuspended,
+        subtitle: AppStrings.memberAccountSuspendedDetail,
+      );
+    }
 
     return _AccountCardBody(
       title:

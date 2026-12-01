@@ -10,7 +10,7 @@ Fuente de verdad única de lo que la API expone. Ante una duda sobre endpoints, 
 
 **El DNI opcional del socio y el nombre único** (§5 y §8) vienen del [PR #30](https://github.com/lazzariniingenieria/club-management-api/pull/30) de la API. **Está en `develop` (test) desde el 2026-11-16 (`1394a59`), y todavía no en `main` (producción).**
 
-**La cuenta del socio para la app** (`/api/members/{memberId}/account` y `memberAppEnabled` en `/api/clubs/me`, §5) viene del [PR #33](https://github.com/lazzariniingenieria/club-management-api/pull/33) de la API. **Todavía está abierto (draft): no está en `develop` ni en `main`.**
+**La cuenta del socio para la app** (`/api/members/{memberId}/account` y `memberAppEnabled` en `/api/clubs/me`, §5) viene del [PR #33](https://github.com/lazzariniingenieria/club-management-api/pull/33) de la API. **Está en `develop` (test) desde el 2026-12-01 (`c99edec`), y todavía no en `main` (producción).** Se verificó contra el commit del merge: el último commit del PR sumó que la cuenta siga al socio (DNI, baja y reactivación) y el `409` propio del alta de un admin cuyo socio ya tiene cuenta (§5).
 
 **Cómo se refresca**: releer `controller/`, `dto/`, `entity/`, `security/` (incluido `JwtAuthenticationFilter`), `config/SecurityConfig`, `exception/GlobalExceptionHandler` y `db/migration/` — eso es todo el contrato. Actualizar lo que cambió y mover el commit de arriba.
 
@@ -141,9 +141,9 @@ El envelope sale siempre como `application/json`, aunque el pedido haya mandado 
 
 | Status | Cuándo |
 | :--- | :--- |
-| `400` | Validación fallida (`details` por campo), body ilegible, `paidByMemberId` fuera del grupo familiar, `periodsCovered` con repetidos, rango `from` > `to` en la búsqueda de pagos o `paidFrom` > `paidTo` en el reporte, query param con un valor que no se puede parsear, el alta de la cuenta de un socio en un club sin `memberAppEnabled`, dado de baja o sin DNI (§5) |
+| `400` | Validación fallida (`details` por campo), body ilegible, `paidByMemberId` fuera del grupo familiar, `periodsCovered` con repetidos, rango `from` > `to` en la búsqueda de pagos o `paidFrom` > `paidTo` en el reporte, query param con un valor que no se puede parsear, el alta de la cuenta de un socio en un club sin `memberAppEnabled`, dado de baja o sin DNI, o borrarle el DNI a un socio que tiene cuenta (§5) |
 | `404` | El recurso no existe **en tu club** — indistinguible de uno de otro club, porque todo filtra por el `clubId` del token. Aplica a socios, grupos, pagos y admins |
-| `409` | DNI ya usado en el club, nombre y apellido que ya tiene otro socio (PR #30), un socio que ya tiene cuenta al crearle una (PR #33), un período que el socio ya tiene pago, un pago que ya estaba anulado, un socio que ya tiene grupo al crear un grupo con `memberIds`, o cualquier otra violación de constraint |
+| `409` | DNI ya usado en el club (en el `PATCH` de un socio con cuenta, también por otra cuenta), nombre y apellido que ya tiene otro socio (PR #30), un socio que ya tiene cuenta al crearle una (PR #33), un período que el socio ya tiene pago, un pago que ya estaba anulado, un socio que ya tiene grupo al crear un grupo con `memberIds`, o cualquier otra violación de constraint |
 | `500` | Excepción no manejada |
 
 ---
@@ -175,7 +175,7 @@ El envelope sale siempre como `application/json`, aunque el pedido haya mandado 
 
 **`POST`** — `firstName` y `lastName` requeridos (≤ 100); `dni` (≤ 20, único por club → `409`), `phone` (≤ 30), `email` (formato, ≤ 150) y `familyGroupId` (tiene que existir → `404`) opcionales. Un `dni` ausente, `null`, vacío o de solo espacios se guarda como `null`, y el `409` solo aplica cuando se manda un DNI: puede haber muchos socios sin DNI (PR #30). El servidor fija `joinedAt = hoy` y `status = ACTIVE`: **el cliente no puede mandar ninguno de los dos ni retrodatar un alta.** El `201` ya trae el recurso completo.
 
-**`PATCH`** recibe `firstName` y `lastName` (requeridos), `dni`, `phone` y `email`. Es reemplazo completo: **mandarlo sin `dni` borra el DNI del socio**, igual que pasa con `phone` y `email`. **No toca `familyGroupId` ni `status`** — esos se mueven por sus endpoints.
+**`PATCH`** recibe `firstName` y `lastName` (requeridos), `dni`, `phone` y `email`. Es reemplazo completo: **mandarlo sin `dni` borra el DNI del socio**, igual que pasa con `phone` y `email`. **No toca `familyGroupId` ni `status`** — esos se mueven por sus endpoints. Si el socio tiene cuenta `MEMBER` (§5, "Cuenta del socio"), el `PATCH` le cambia también el DNI de la cuenta en la misma transacción: **borrarle el DNI da `400`**, y un DNI que ya usa otra cuenta del club (un admin) da `409`.
 
 **Nombre y apellido únicos en el club** (PR #30): `POST` y `PATCH` responden `409` si otro socio ya tiene ese `firstName` + `lastName`, sin distinguir mayúsculas, tenga o no DNI y aunque esté dado de baja. Los acentos sí distinguen ("Perez" y "Pérez" conviven). **Son dos fuentes de `409` en estos endpoints** y, sin `code` estable (§4), solo se distinguen leyendo el `message`: `dni … is already in use in this club` o `a member named … already exists in this club`. La API chequea primero el DNI. Si el request no llevaba `dni`, el `409` solo puede ser el nombre. En el `PATCH`, además, el DNI se compara contra los otros socios (el propio no cuenta) y el nombre solo se chequea si cambió respecto del guardado, sin distinguir mayúsculas: con el DNI sin cambios el `409` solo puede ser el nombre, y con nombre y apellido sin cambios solo puede ser el DNI.
 
@@ -217,7 +217,7 @@ El envelope sale siempre como `application/json`, aunque el pedido haya mandado 
 
 ### Cuenta del socio — `/api/members/{memberId}/account`
 
-PR #33, **todavía abierto**. `ADMIN` y `SUPER_ADMIN`. La cuenta `MEMBER` **no se auto-registra**: la crea un admin para un socio ya cargado y le da la contraseña inicial en persona, igual que el SUPER_ADMIN con los admins.
+PR #33, en `develop` desde el 2026-12-01. `ADMIN` y `SUPER_ADMIN`. La cuenta `MEMBER` **no se auto-registra**: la crea un admin para un socio ya cargado y le da la contraseña inicial en persona, igual que el SUPER_ADMIN con los admins.
 
 | Verbo | Ruta | Respuesta |
 | :--- | :--- | :--- |
@@ -231,7 +231,7 @@ PR #33, **todavía abierto**. `ADMIN` y `SUPER_ADMIN`. La cuenta `MEMBER` **no s
   "createdByUserId": 12, "updatedByUserId": 12 }
 ```
 
-`id` es el de la cuenta (`user_account`), no el del socio. `dni` es **el de la cuenta**, con el que ingresa: se copia del socio al crearla y no se sincroniza después (§9). `role` es `MEMBER` o `ADMIN`: un socio que ya es administrador ingresa con esa cuenta, y el `GET` la devuelve igual.
+`id` es el de la cuenta (`user_account`), no el del socio. `dni` es **el de la cuenta**, con el que ingresa: se copia del socio al crearla y lo sigue: editar el DNI del socio cambia el de la cuenta ("Socios" en §5). `role` es `MEMBER` o `ADMIN`: un socio que ya es administrador ingresa con esa cuenta, y el `GET` la devuelve igual.
 
 **`GET`** devuelve la cuenta `MEMBER` o `ADMIN` vinculada al socio, **`204` sin cuerpo si no tiene** y `404` si el socio no es del club. No mira `memberAppEnabled` ni el estado del socio.
 
@@ -252,7 +252,7 @@ Sin `code` estable (§4), los tres `400` y los dos `409` solo se distinguen leye
 
 **`PATCH /password`** recibe `{ "newPassword": "..." }`, mismas reglas. Registra `sessions_revoked_at` y revoca los refresh tokens de la cuenta: las sesiones abiertas del socio se cortan en el próximo request (§3). `404` si el socio no es del club **o si no tiene una cuenta `MEMBER`** (ninguna, o la suya es `ADMIN`: esa se restablece por `/api/admins/{id}/password`). No mira `memberAppEnabled` ni el estado del socio.
 
-Solo el alta mira `memberAppEnabled`; el login de un `MEMBER` no. Dar de baja a un socio **todavía no corta su cuenta** (§10).
+Solo el alta mira `memberAppEnabled`; el login de un `MEMBER` no. **La cuenta `MEMBER` sigue al socio**: darlo de baja la pasa a `active: false` y revoca sus sesiones, y reactivarlo la vuelve a activar. Una cuenta `ADMIN` vinculada no cambia con la baja del socio: se maneja por `/api/admins`.
 
 ### Canchas — `/api/courts`
 
@@ -523,7 +523,7 @@ daysOverdue       = max(0, días entre coverageStart y hoy)
 
 **Seis tablas** (migraciones `V1`–`V13`): `user_account`, `member`, `family_group`, `refresh_token`, `payment` y `club`; con el PR #25, siete (`V14` crea `court`), y con el #26, ocho (`V15` crea `court_block`), con el #27, nueve (`V16` crea `reservation` y habilita `btree_gist`), y con el #28, diez (`V17` crea `recurring_slot` y suma `reservation.recurring_slot_id`). El diseño de nueve tablas del `README` del backend es el plan, no el estado.
 
-**`club`** tiene `name`, `address`, `courts_enabled`, `member_app_enabled` y `monthly_fee_amount` (la cuota de referencia, nullable y > 0). `member.club_id` y `user_account.club_id` ya tienen FK a esa tabla; cada query sigue filtrando por el `clubId` del token, y las hojas quedan alcanzadas vía `member_id` / `user_account_id`. **`courts_enabled` sale como `courtsEnabled` en `GET /api/clubs/me` desde el PR #25, y `member_app_enabled` como `memberAppEnabled` desde el PR #33 (abierto).**
+**`club`** tiene `name`, `address`, `courts_enabled`, `member_app_enabled` y `monthly_fee_amount` (la cuota de referencia, nullable y > 0). `member.club_id` y `user_account.club_id` ya tienen FK a esa tabla; cada query sigue filtrando por el `clubId` del token, y las hojas quedan alcanzadas vía `member_id` / `user_account_id`. **`courts_enabled` sale como `courtsEnabled` en `GET /api/clubs/me` desde el PR #25, y `member_app_enabled` como `memberAppEnabled` desde el PR #33.**
 
 **`court`** (PR #25) tiene `club_id` (FK a `club`), `name`, `type` nullable, `opening_time`, `closing_time`, `active` y las cuatro columnas de auditoría.
 
@@ -580,7 +580,6 @@ Lo que es fácil codear mal porque el contrato dice otra cosa de la que uno espe
 | Un bloqueo que pisa reservas sin mandar sus ids da `409` y no crea nada | Bloquear "como antes" sobre una cancha con reservas falla: siempre hay que pedir la vista previa primero | 5 |
 | El `409` de un turno fijo puede venir sin `details` | Si llegan dos altas a la vez no hay fechas para mostrar: hace falta un mensaje genérico | 5 |
 | Cancelar una reserva ya cancelada da `409` | Mostrar un error cuando otro admin ya la había cancelado. La app la toma como cancelada | 5 |
-| El DNI de la cuenta del socio no sigue al del socio | Editar el DNI del socio no cambia con qué ingresa: el que vale para el login es el `dni` de la cuenta, no el del socio | 5 |
 
 ---
 
@@ -604,8 +603,7 @@ Verificado por ausencia en `develop`. La columna de entregas refiere a [app_flow
 | Datos de contacto del club en `GET /api/clubs/me` | El canal de contacto de Recuperar contraseña (E11) |
 | Asignar grupo en el alta y en la edición de forma pareja: `POST /api/members` acepta `familyGroupId` y `PATCH` no | Nada hoy: el grupo se arma desde las cuotas del socio (E6.5) |
 | Flag de "debe cambiar la contraseña en el próximo ingreso" | El cambio de contraseña del primer ingreso del socio en `/login/activate` (E12+) |
-| Cortar la cuenta del socio al darlo de baja (hoy `PATCH /api/members/{id}/deactivate` no toca su `user_account`) y dar de baja la cuenta de un socio | El próximo corte de la cuenta del socio (E12a) |
-| Sincronizar el DNI de la cuenta del socio cuando se edita el del socio | El próximo corte de la cuenta del socio (E12a): hoy se ve el DNI de la cuenta (§9) |
+| Dar de baja solo la cuenta de un socio, sin darlo de baja a él | Nada hoy: la cuenta sigue al socio (§5) |
 | Cualquier endpoint que acepte un token `MEMBER` (§4) | **E12+ completa** |
 | `POST /api/auth/logout` con revocación | Nada: el logout es local, y el refresh descartado vence solo |
 | Listado de clubes y nombre real configurado | Selector de club. `GET /api/clubs/me` ya da el club del token, con un nombre provisorio |

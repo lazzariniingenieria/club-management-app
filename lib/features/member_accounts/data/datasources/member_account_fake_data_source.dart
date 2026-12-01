@@ -38,9 +38,26 @@ class MemberAccountFakeDataSource implements MemberAccountRemoteDataSource {
   @override
   Future<MemberAccountModel?> fetchAccount(int memberId) async {
     await Future<void>.delayed(latency);
-    await _members.fetchMember(memberId);
+    final member = await _members.fetchMember(memberId);
+    final account = _accountOf(memberId, await _admins.fetchAdmins());
+    if (account == null || account.role == MemberAccountRole.admin) {
+      return account;
+    }
 
-    return _accountOf(memberId, await _admins.fetchAdmins());
+    return _followingMember(account, member);
+  }
+
+  static MemberAccountModel _followingMember(
+    MemberAccountModel account,
+    Member member,
+  ) {
+    return MemberAccountModel(
+      id: account.id,
+      memberId: account.memberId,
+      dni: member.dni ?? account.dni,
+      role: account.role,
+      isActive: member.isActive,
+    );
   }
 
   @override

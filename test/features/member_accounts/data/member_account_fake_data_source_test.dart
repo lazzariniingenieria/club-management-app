@@ -47,6 +47,25 @@ void main() {
       expect(await buildSource().fetchAccount(memberWithoutAccount), isNull);
     });
 
+    test('a member account follows the dni and status of its member',
+        () async {
+      final source = buildSource();
+      await members.updateMember(
+        memberWithAccount,
+        const MemberDraft(
+          firstName: 'María',
+          lastName: 'Álvarez',
+          dni: '20099999',
+        ),
+      );
+      await members.setMemberActive(memberWithAccount, isActive: false);
+
+      final account = await source.fetchAccount(memberWithAccount);
+
+      expect(account?.dni, '20099999');
+      expect(account?.isActive, isFalse);
+    });
+
     test('a member outside the club is not found', () async {
       await expectLater(
         buildSource().fetchAccount(999),

@@ -121,7 +121,9 @@ class AppStrings {
   static const String memberFormMalformedEmail =
       'Revisá el email: le falta el @ o el dominio';
   static const String memberFormDniTaken =
-      'Ya hay un socio con este DNI en el club';
+      'Ya hay otro socio o una cuenta del club con este DNI';
+  static const String memberFormDniRequiredByAccount =
+      'Tiene cuenta para la app: el DNI no se puede borrar';
   static const String memberFormNameTaken =
       'Ya hay un socio con este nombre y apellido en el club';
   static const String memberFormDniOrNameTaken =
@@ -1024,6 +1026,9 @@ class AppStrings {
       'Ya hay una cuenta con el DNI de este socio en el club.';
   static const String memberAccountAdmin =
       'Ingresa con su cuenta de administrador.';
+  static const String memberAccountSuspended = 'Cuenta suspendida';
+  static const String memberAccountSuspendedDetail =
+      'No puede ingresar mientras el socio esté dado de baja.';
   static const String memberAccountResetAction = 'Restablecer contraseña';
   static const String memberAccountResetNotice =
       'Se cierran sus sesiones abiertas. Dale la contraseña nueva en persona.';

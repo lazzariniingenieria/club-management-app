@@ -189,6 +189,35 @@ void main() {
     });
   });
 
+  group('a rejected edition', () {
+    const original = MemberDraft(
+      firstName: 'Eva',
+      lastName: 'Álvarez',
+      dni: '30111222',
+    );
+
+    test('that removed the dni means the member has an app account',
+        () async {
+      stubUpdate(const Left(ValidationFailure('dni cannot be removed')));
+
+      await cubit.save(
+        const MemberDraft(firstName: 'Eva', lastName: 'Álvarez', dni: ''),
+        memberId: 7,
+        original: original,
+      );
+
+      expect(cubit.state, const MemberFormDniRequiredByAccount());
+    });
+
+    test('that kept the dni is a generic failure', () async {
+      stubUpdate(const Left(ValidationFailure('Invalid')));
+
+      await cubit.save(original, memberId: 7, original: original);
+
+      expect(cubit.state, isA<MemberFormFailure>());
+    });
+  });
+
   test('turns any other failure into its Spanish message', () async {
     stubCreate(const Left(NetworkFailure('Unreachable')));
 
