@@ -939,6 +939,9 @@ class AppStrings {
   static const String adminFormUpdated = 'Cambios guardados';
   static const String adminFormConflict =
       'Ese DNI o ese socio ya los usa otra cuenta del club. Revisá los datos.';
+  static const String adminFormConflictWithMember =
+      'Ese DNI o ese socio ya los usa otra cuenta del club. Si el socio ya '
+      'tiene cuenta para la app, hacelo administrador desde su ficha.';
   static const String adminResetPassword = 'Restablecer contraseña';
   static const String adminResetPasswordNotice =
       'Si tiene la app abierta, la sesión se le cierra en el momento. Pasale la contraseña nueva por un canal seguro.';

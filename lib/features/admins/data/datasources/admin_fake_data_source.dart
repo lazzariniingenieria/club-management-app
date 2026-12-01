@@ -32,6 +32,9 @@ class AdminFakeDataSource implements AdminRemoteDataSource {
   Future<void> updateAdmin(int adminId, AdminDraft draft) async {
     await Future<void>.delayed(latency);
     final current = _adminOf(adminId);
+    if (draft.memberId != null && !current.isActive) {
+      throw ValidationException('admin $adminId is inactive');
+    }
     _rejectTaken(draft, keeping: adminId);
 
     accounts.save(_fromDraft(adminId, draft, isActive: current.isActive));
@@ -41,11 +44,15 @@ class AdminFakeDataSource implements AdminRemoteDataSource {
   Future<void> setAdminActive(int adminId, {required bool isActive}) async {
     await Future<void>.delayed(latency);
     final current = _adminOf(adminId);
-    final becomesMember = !isActive && current.memberId != null;
+    final memberId = current.memberId;
+    final becomesMember = !isActive && memberId != null;
 
     accounts.save(
       becomesMember
-          ? current.withRole(FakeAccountRole.member, isActive: true)
+          ? current.withRole(
+              FakeAccountRole.member,
+              isActive: accounts.isActiveMember(memberId),
+            )
           : current.withRole(FakeAccountRole.admin, isActive: isActive),
     );
   }
@@ -56,6 +63,9 @@ class AdminFakeDataSource implements AdminRemoteDataSource {
     final account = accounts.ofMember(memberId);
     if (account == null || account.isAdmin) {
       throw NotFoundException('member $memberId has no member account');
+    }
+    if (!account.isActive) {
+      throw ValidationException('member $memberId is inactive');
     }
 
     accounts.save(account.withRole(FakeAccountRole.admin, isActive: true));

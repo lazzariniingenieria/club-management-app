@@ -28,6 +28,7 @@ class AdminFormCubit extends Cubit<AdminFormState> {
     return _submit(
       () => _saveAdmin.create(draft, password),
       AdminFormOutcome.created,
+      conflict: AdminFormConflict(linksMember: draft.memberId != null),
     );
   }
 
@@ -35,6 +36,7 @@ class AdminFormCubit extends Cubit<AdminFormState> {
     return _submit(
       () => _saveAdmin.update(adminId, draft),
       AdminFormOutcome.updated,
+      conflict: AdminFormConflict(linksMember: draft.memberId != null),
     );
   }
 
@@ -53,14 +55,20 @@ class AdminFormCubit extends Cubit<AdminFormState> {
 
   Future<void> _submit(
     Future<Either<Failure, void>> Function() run,
-    AdminFormOutcome outcome,
-  ) async {
+    AdminFormOutcome outcome, {
+    AdminFormConflict conflict = const AdminFormConflict(),
+  }) async {
     emit(const AdminFormSubmitting());
 
     final result = await run();
     if (isClosed) return;
 
-    emit(result.fold<AdminFormState>(_stateFor, (_) => AdminFormSaved(outcome)));
+    emit(
+      result.fold<AdminFormState>(
+        (failure) => _stateFor(failure, conflict),
+        (_) => AdminFormSaved(outcome),
+      ),
+    );
   }
 
   static AdminFormOutcome _toggleOutcome(
@@ -74,9 +82,12 @@ class AdminFormCubit extends Cubit<AdminFormState> {
         : AdminFormOutcome.deactivated;
   }
 
-  static AdminFormState _stateFor(Failure failure) {
+  static AdminFormState _stateFor(
+    Failure failure,
+    AdminFormConflict conflict,
+  ) {
     return failure is ConflictFailure
-        ? const AdminFormConflict()
+        ? conflict
         : AdminFormFailure(failure.userMessage);
   }
 }

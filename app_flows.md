@@ -422,7 +422,7 @@ Estados de §5 en *Grupo familiar*: skeleton con la forma del encabezado, la not
 | Contraseña inicial | Solo en el alta, de 8 caracteres a 72 bytes (las letras con tilde y la ñ cuentan como dos, [backend_api.md](backend_api.md) §5), con mostrar/ocultar. La define el SUPER_ADMIN: la API no genera ninguna |
 | Socio vinculado (opcional) | Campo que abre una hoja con buscador y lista perezosa sobre los socios activos (más el vinculado, si está inactivo) y "Sin vincular". Los socios ya vinculados a otra cuenta se ven deshabilitados con "Ya tiene una cuenta de administrador", para no terminar en un `409` evitable |
 
-**La edición manda siempre `memberId`** (o `null` si se eligió "Sin vincular"): un `PATCH` sin el campo desvincula al admin de su socio ([backend_api.md](backend_api.md) §9). El `409` puede ser DNI repetido o socio ya vinculado a otra cuenta y la API no los distingue sin leer el `message`, así que el formulario avisa arriba "Ese DNI o ese socio ya los usa otra cuenta del club" y conserva lo cargado.
+**La edición manda siempre `memberId`** (o `null` si se eligió "Sin vincular"): un `PATCH` sin el campo desvincula al admin de su socio ([backend_api.md](backend_api.md) §9). El `409` puede ser DNI repetido o socio ya vinculado a otra cuenta y la API no los distingue sin leer el `message`, así que el formulario avisa arriba "Ese DNI o ese socio ya los usa otra cuenta del club" y conserva lo cargado. Si el formulario tiene un socio vinculado, el `409` también puede ser que el socio ya tenga cuenta para la app (PR #33 de la API), y el aviso dice "Ese DNI o ese socio ya los usa otra cuenta del club. Si el socio ya tiene cuenta para la app, hacelo administrador desde su ficha."
 
 En la edición, debajo del botón de guardar: **Restablecer contraseña** (hoja con la contraseña nueva y el aviso de que, si tiene la app abierta, la sesión se le cierra en el momento; como la de *Cambiar contraseña* del Perfil, no se cierra tocando afuera ni deslizando, y mientras guarda tampoco con *Cancelar* ni atrás) y **Dar de baja / Reactivar** con el diálogo estándar. Restablecer es lo que hace posible la pantalla de Recuperar contraseña (§3.1.2).
 
@@ -847,14 +847,15 @@ Primer paso de la etapa 3: sin cuenta no hay superficie del socio. **Reemplaza a
 
 ### E12b — Admin ↔ socio
 
-Sigue a E12a y consume el PR #35 de la API (abierto, apilado sobre el #33). Un admin vinculado a un socio es la misma cuenta que la del socio: la baja le saca el rol, no la cuenta, y la promoción se lo devuelve.
+Sigue a E12a y consume el PR #35 de la API. Un admin vinculado a un socio es la misma cuenta que la del socio: la baja le saca el rol, no la cuenta, y la promoción se lo devuelve.
 
 - **Baja del admin vinculado** (§4.3): diálogo y snackbar propios, y sale del listado. Se decide por `memberId`, no por el `role` de la respuesta.
 - ***Hacer administrador*** en la card de la ficha del socio (§4.2.1), solo para el superAdmin y con el socio activo. `POST /api/admins/promote` y la card se relee.
 - **Un timeout no se da por fallo sin releer**, en la baja (lista de admins) y en la promoción (cuenta del socio), como en las reservas.
 - **Fakes**: el de admins y el de cuentas de socio comparten un store en memoria de cuentas (`FakeUserAccountStore`), como `user_account` en la API.
 
-**Pendiente**: cuando el #33 sume un `409` propio para el alta de un admin con un socio que ya tiene cuenta de socio, el formulario de alta tiene que llevar a *Hacer administrador*.
+- **El `409` con un socio vinculado** puede ser que el socio ya tenga cuenta de socio (§4.3): el aviso del formulario suma que se lo haga administrador desde su ficha.
+- **Los fakes siguen las reglas del merge**: la cuenta de socio sigue al socio (DNI, baja y reactivación), no se vincula un socio a un admin dado de baja (`400`) ni se promueve la cuenta de un socio dado de baja (`400`), y la baja de un admin vinculado a un socio dado de baja deja la cuenta inactiva.
 
 **Terminado cuando**: la baja de un admin vinculado usa su diálogo, dice que sigue como socio y lo saca del listado, y su ficha muestra la cuenta de socio; la de un admin sin socio sigue igual; el superAdmin hace administrador a un socio activo con cuenta desde su ficha, y un admin no ve la acción; un timeout que entró cuenta como hecho; hay tests del fake, del data source, del repositorio, de los casos de uso, del Cubit y de los dos flujos.
 

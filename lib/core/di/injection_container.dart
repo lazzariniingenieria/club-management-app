@@ -245,7 +245,10 @@ void _registerAdminDomain() {
 void _registerMemberDataSources() {
   sl.registerLazySingleton<MemberRemoteDataSource>(
     () => AppEnvironment.usesFakeDataSources
-        ? MemberFakeDataSource(onDeactivated: _cancelFakeReservationsOfMember)
+        ? MemberFakeDataSource(
+            onDeactivated: _cancelFakeReservationsOfMember,
+            accounts: _fakeAccounts(),
+          )
         : MemberRemoteDataSourceImpl(sl(), sl()),
   );
 }

@@ -1,5 +1,6 @@
 import 'package:club_management_app/core/errors/exceptions.dart';
 import 'package:club_management_app/features/admin/data/datasources/admin_summary_fake_data_source.dart';
+import 'package:club_management_app/features/admins/data/datasources/fake_user_account_store.dart';
 import 'package:club_management_app/features/members/data/datasources/member_fake_data_source.dart';
 import 'package:club_management_app/features/members/domain/entities/member.dart';
 import 'package:club_management_app/features/members/domain/entities/member_draft.dart';
@@ -152,6 +153,50 @@ void main() {
         members.firstWhere((member) => member.id == target.id).isActive,
         isFalse,
       );
+    });
+  });
+
+  group('a member with an app account', () {
+    const memberWithAccount = 2;
+    late FakeUserAccountStore accounts;
+    late MemberFakeDataSource source;
+
+    MemberDraft withDni(String dni) =>
+        MemberDraft(firstName: 'María', lastName: 'Álvarez', dni: dni);
+
+    setUp(() {
+      accounts = FakeUserAccountStore();
+      source = MemberFakeDataSource(latency: Duration.zero, accounts: accounts);
+    });
+
+    test('takes the new dni into the account', () async {
+      await source.updateMember(memberWithAccount, withDni('20099999'));
+
+      expect(accounts.ofMember(memberWithAccount)?.dni, '20099999');
+    });
+
+    test('cannot have its dni removed', () {
+      expect(
+        () => source.updateMember(memberWithAccount, withDni('')),
+        throwsA(isA<ValidationException>()),
+      );
+    });
+
+    test('cannot take the dni of another account', () {
+      expect(
+        () => source.updateMember(memberWithAccount, withDni('11111111')),
+        throwsA(isA<ConflictException>()),
+      );
+    });
+
+    test('has its account deactivated and reactivated with the member',
+        () async {
+      await source.setMemberActive(memberWithAccount, isActive: false);
+      final deactivated = accounts.ofMember(memberWithAccount)?.isActive;
+      await source.setMemberActive(memberWithAccount, isActive: true);
+
+      expect(deactivated, isFalse);
+      expect(accounts.ofMember(memberWithAccount)?.isActive, isTrue);
     });
   });
 }

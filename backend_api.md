@@ -12,7 +12,7 @@ Fuente de verdad única de lo que la API expone. Ante una duda sobre endpoints, 
 
 **La cuenta del socio para la app** (`/api/members/{memberId}/account` y `memberAppEnabled` en `/api/clubs/me`, §5) viene del [PR #33](https://github.com/lazzariniingenieria/club-management-api/pull/33) de la API. **Está en `develop` (test) desde el 2026-12-01 (`c99edec`), y todavía no en `main` (producción).** Se verificó contra el commit del merge: el último commit del PR sumó que la cuenta siga al socio (DNI, baja y reactivación) y el `409` propio del alta de un admin cuyo socio ya tiene cuenta (§5).
 
-**La baja de un admin vinculado a un socio y la promoción de un socio a admin** (`PATCH /api/admins/{id}/deactivate`, `POST /api/admins/promote` y `role` en `AdminResponse`, §5) vienen del [PR #35](https://github.com/lazzariniingenieria/club-management-api/pull/35) de la API, apilado sobre el #33. **Todavía está abierto: no está en `develop` ni en `main`.**
+**La baja de un admin vinculado a un socio y la promoción de un socio a admin** (`PATCH /api/admins/{id}/deactivate`, `POST /api/admins/promote` y `role` en `AdminResponse`, §5) vienen del [PR #35](https://github.com/lazzariniingenieria/club-management-api/pull/35) de la API. **Está en `develop` (test) desde el 2026-12-01 (`614d9fd`), y todavía no en `main` (producción).** Se verificó contra el commit del merge, que sumó dos `400`: vincular un socio a un admin dado de baja, y promover la cuenta de un socio dado de baja.
 
 **Cómo se refresca**: releer `controller/`, `dto/`, `entity/`, `security/` (incluido `JwtAuthenticationFilter`), `config/SecurityConfig`, `exception/GlobalExceptionHandler` y `db/migration/` — eso es todo el contrato. Actualizar lo que cambió y mover el commit de arriba.
 
@@ -207,13 +207,13 @@ El envelope sale siempre como `application/json`, aunque el pedido haya mandado 
 
 **`POST`** — `dni` requerido (≤ 20, único entre las cuentas del club), `password` requerida (**de 8 caracteres a 72 bytes UTF-8**: `@MaxUtf8Bytes`, porque BCrypt ignora lo que sigue; las letras con tilde y la ñ cuentan como dos), `email` y `memberId` opcionales. O sea que **la contraseña inicial la define el SUPER_ADMIN**: la API no genera ninguna. El `role` lo fija el servidor en `ADMIN`.
 
-**`PATCH`** sobrescribe `dni`, `email` y `memberId`: mandar el body sin `memberId` **desvincula** al admin de su socio.
+**`PATCH`** sobrescribe `dni`, `email` y `memberId`: mandar el body sin `memberId` **desvincula** al admin de su socio. Vincular un socio a un admin dado de baja da `400` (PR #35): hay que reactivarlo antes.
 
 **El listado solo devuelve `role = ADMIN`.** El `SUPER_ADMIN` es una única cuenta seedeada en base y nunca aparece, así que no existe la fila que se podría dar de baja por error. Los admins dados de baja sí siguen en el listado, con `active: false`.
 
-**Dos fuentes de `409` acá**: DNI repetido, y `memberId` ya tomado por otra cuenta (`UNIQUE (member_id)`). Sin `code` estable (§4), distinguirlas obliga a leer el `message`. Un `memberId` que no es un socio del club da `404`.
+**Tres fuentes de `409` acá**: DNI repetido, `memberId` ya tomado por otra cuenta (`UNIQUE (member_id)`) y, en el `POST`, un socio que ya tiene cuenta `MEMBER` (PR #33: hay que promoverla con `/promote`, no crear otra). La API chequea esa última primero. Sin `code` estable (§4), distinguirlas obliga a leer el `message`. Un `memberId` que no es un socio del club da `404`.
 
-**`POST /api/admins/promote`** (PR #35) — convierte la cuenta `MEMBER` de un socio en `ADMIN`: la misma cuenta, con el mismo DNI y la misma contraseña. Body `{ "memberId": 34 }`. `200` + `AdminResponse` con `role: "ADMIN"`. Revoca las sesiones del socio: el token viejo trae el rol anterior. `400` sin `memberId`, `404` si el socio no es del club **o no tiene cuenta `MEMBER`** (ninguna, o ya es `ADMIN`). El email se carga después con `PATCH /{id}`. No mira si el socio está dado de baja.
+**`POST /api/admins/promote`** (PR #35) — convierte la cuenta `MEMBER` de un socio en `ADMIN`: la misma cuenta, con el mismo DNI y la misma contraseña. Body `{ "memberId": 34 }`. `200` + `AdminResponse` con `role: "ADMIN"`. Revoca las sesiones del socio: el token viejo trae el rol anterior. `400` sin `memberId`, `404` si el socio no es del club **o no tiene cuenta `MEMBER`** (ninguna, o ya es `ADMIN`). `400` también si la cuenta del socio está inactiva (el socio está dado de baja). El email se carga después con `PATCH /{id}`.
 
 **`PATCH /api/admins/{id}/password`** — reset de la contraseña **de otro admin**, solo `SUPER_ADMIN` (un `ADMIN` recibe `403`). `{ "newPassword": "..." }`, con las mismas reglas que la contraseña inicial. Registra `sessions_revoked_at` y revoca los refresh tokens de esa cuenta: sus sesiones se cortan en el próximo request (§3). Devuelve el `AdminResponse`. Busca la cuenta con `role = ADMIN`, así que **con el id del SUPER_ADMIN da `404`**: el SUPER_ADMIN cambia la suya con `/api/auth/me/password`, y si la olvida, se cambia directamente en la base.
 
@@ -402,7 +402,7 @@ Una cuenta con `active: false` **no puede loguear**, y el rechazo es indistingui
 
 **La baja de un admin es inmediata.** `PATCH /api/admins/{id}/deactivate` pone `active = false`, registra `sessions_revoked_at` y revoca sus refresh tokens: su próximo request da `401`, el refresh también, y la sesión se cierra (§3). Reactivar no le devuelve las sesiones cortadas: vuelve a ingresar.
 
-**Con el PR #35, la baja de un admin vinculado a un socio no lo deja sin cuenta**: la cuenta pasa a `role = MEMBER` y sigue activa, con la misma contraseña, y sus sesiones se cortan igual. Sale de `GET /api/admins`, `GET /api/admins/{id}` da `404`, y `GET /api/members/{memberId}/account` la devuelve como cuenta de socio. Se vuelve a hacer admin con `POST /api/admins/promote`. Un admin sin socio vinculado se da de baja como siempre.
+**Con el PR #35, la baja de un admin vinculado a un socio no lo deja sin cuenta**: la cuenta pasa a `role = MEMBER` y sigue activa (inactiva si el socio está dado de baja), con la misma contraseña, y sus sesiones se cortan igual. Sale de `GET /api/admins`, `GET /api/admins/{id}` da `404`, y `GET /api/members/{memberId}/account` la devuelve como cuenta de socio. Se vuelve a hacer admin con `POST /api/admins/promote`. Un admin sin socio vinculado se da de baja como siempre.
 
 ### Club — `/api/clubs/me`
 

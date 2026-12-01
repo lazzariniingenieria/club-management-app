@@ -77,4 +77,31 @@ void main() {
       throwsA(isA<NotFoundException>()),
     );
   });
+
+  test('a member cannot be linked to a deactivated admin', () {
+    expect(
+      () => source.updateAdmin(
+        4,
+        const AdminDraft(dni: '28555666', memberId: 5),
+      ),
+      throwsA(isA<ValidationException>()),
+    );
+  });
+
+  test('the account of a deactivated member cannot be promoted', () {
+    source.accounts.followMemberStatus(2, isActive: false);
+
+    expect(
+      () => source.promoteMember(2),
+      throwsA(isA<ValidationException>()),
+    );
+  });
+
+  test('a demoted admin whose member is deactivated stays inactive', () async {
+    source.accounts.followMemberStatus(1, isActive: false);
+
+    await source.setAdminActive(3, isActive: false);
+
+    expect(source.accounts.ofMember(1)?.isActive, isFalse);
+  });
 }

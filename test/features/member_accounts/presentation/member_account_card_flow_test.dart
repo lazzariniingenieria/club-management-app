@@ -25,7 +25,7 @@ class ScriptedAccountSource extends MemberAccountFakeDataSource {
   ScriptedAccountSource(MemberFakeDataSource members)
       : super(
           members: members,
-          accounts: FakeUserAccountStore(),
+          accounts: members.accounts ?? FakeUserAccountStore(),
           club: ClubFakeDataSource(latency: Duration.zero),
           latency: Duration.zero,
         );
@@ -106,7 +106,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  setUp(() => members = MemberFakeDataSource(latency: Duration.zero));
+  setUp(
+    () => members = MemberFakeDataSource(
+      latency: Duration.zero,
+      accounts: FakeUserAccountStore(),
+    ),
+  );
 
   testWidgets('creates the account of a member that has a dni', (
     tester,
@@ -183,7 +188,11 @@ void main() {
       () => members.setMemberActive(memberWithAccount, isActive: false),
     );
 
-    await openLedger(tester, memberWithAccount);
+    await openLedger(
+      tester,
+      memberWithAccount,
+      accounts: ScriptedAccountSource(members),
+    );
 
     expect(find.text(AppStrings.memberAccountSuspended), findsOneWidget);
     expect(find.text(AppStrings.memberAccountResetAction), findsNothing);

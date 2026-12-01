@@ -27,7 +27,12 @@ class AdminFormSaved extends AdminFormState {
 }
 
 class AdminFormConflict extends AdminFormState {
-  const AdminFormConflict();
+  final bool linksMember;
+
+  const AdminFormConflict({this.linksMember = false});
+
+  @override
+  List<Object?> get props => [linksMember];
 }
 
 class AdminFormFailure extends AdminFormState {

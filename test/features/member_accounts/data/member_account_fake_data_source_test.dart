@@ -17,11 +17,12 @@ void main() {
   late MemberFakeDataSource members;
 
   MemberAccountFakeDataSource buildSource({bool memberAppEnabled = true}) {
-    members = MemberFakeDataSource(latency: Duration.zero);
+    final accounts = FakeUserAccountStore();
+    members = MemberFakeDataSource(latency: Duration.zero, accounts: accounts);
 
     return MemberAccountFakeDataSource(
       members: members,
-      accounts: FakeUserAccountStore(),
+      accounts: accounts,
       club: ClubFakeDataSource(
         latency: Duration.zero,
         memberAppEnabled: memberAppEnabled,

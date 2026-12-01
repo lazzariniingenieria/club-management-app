@@ -160,9 +160,11 @@ class _AdminFormState extends State<_AdminForm> {
 
     return [
       if (state is AdminFormConflict) ...[
-        const AppNotice(
+        AppNotice(
           tone: AppNoticeTone.danger,
-          message: AppStrings.adminFormConflict,
+          message: state.linksMember
+              ? AppStrings.adminFormConflictWithMember
+              : AppStrings.adminFormConflict,
         ),
         const SizedBox(height: AppSpacing.lg),
       ],

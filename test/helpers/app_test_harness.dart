@@ -77,7 +77,12 @@ Future<InMemorySecureStorage> bootApp(
 
   di.sl.unregister<MemberRemoteDataSource>();
   di.sl.registerLazySingleton<MemberRemoteDataSource>(
-    () => memberSource ?? MemberFakeDataSource(latency: Duration.zero),
+    () =>
+        memberSource ??
+        MemberFakeDataSource(
+          latency: Duration.zero,
+          accounts: _fakeAccounts(),
+        ),
   );
 
   di.sl.unregister<PaymentRemoteDataSource>();
