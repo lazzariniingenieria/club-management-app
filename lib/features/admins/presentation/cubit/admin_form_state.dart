@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum AdminFormOutcome { created, updated, deactivated, reactivated }
+enum AdminFormOutcome { created, updated, deactivated, keptAsMember, reactivated }
 
 sealed class AdminFormState extends Equatable {
   const AdminFormState();
@@ -27,7 +27,12 @@ class AdminFormSaved extends AdminFormState {
 }
 
 class AdminFormConflict extends AdminFormState {
-  const AdminFormConflict();
+  final bool linksMember;
+
+  const AdminFormConflict({this.linksMember = false});
+
+  @override
+  List<Object?> get props => [linksMember];
 }
 
 class AdminFormFailure extends AdminFormState {

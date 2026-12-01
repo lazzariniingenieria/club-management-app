@@ -939,6 +939,9 @@ class AppStrings {
   static const String adminFormUpdated = 'Cambios guardados';
   static const String adminFormConflict =
       'Ese DNI o ese socio ya los usa otra cuenta del club. Revisá los datos.';
+  static const String adminFormConflictWithMember =
+      'Ese DNI o ese socio ya los usa otra cuenta del club. Si el socio ya '
+      'tiene cuenta para la app, hacelo administrador desde su ficha.';
   static const String adminResetPassword = 'Restablecer contraseña';
   static const String adminResetPasswordNotice =
       'Si tiene la app abierta, la sesión se le cierra en el momento. Pasale la contraseña nueva por un canal seguro.';
@@ -955,6 +958,14 @@ class AppStrings {
   static const String adminReactivated = 'Administrador reactivado';
 
   static String adminDeactivateTitle(String name) => '¿Dar de baja a $name?';
+
+  static const String adminDeactivateLinkedMessage =
+      'Dejará de ser administrador y podrá seguir usando la app como socio.';
+
+  static String adminDeactivateLinkedTitle(String name) =>
+      '¿Dar de baja a $name como administrador?';
+
+  static String adminKeptAsMember(String name) => '$name sigue como socio';
 
   static String adminReactivateTitle(String name) => '¿Reactivar a $name?';
 
@@ -1033,6 +1044,16 @@ class AppStrings {
   static const String memberAccountResetNotice =
       'Se cierran sus sesiones abiertas. Dale la contraseña nueva en persona.';
   static const String memberAccountResetDone = 'Contraseña restablecida';
+
+  static const String memberAccountPromoteAction = 'Hacer administrador';
+  static const String memberAccountPromoteMessage =
+      'Va a ingresar con el mismo DNI y contraseña.';
+
+  static String memberAccountPromoteTitle(String name) =>
+      '¿Hacer administrador a $name?';
+
+  static String memberAccountPromoted(String name) =>
+      '$name ya es administrador';
 
   static String memberAccountSignsInWith(String dni) =>
       'Ingresa con el DNI $dni';

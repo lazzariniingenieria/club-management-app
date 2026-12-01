@@ -309,6 +309,7 @@ Socios ──[fila]──► Ficha del socio ─────────┼─�
 | Sin cuenta, socio dado de baja | La card no se muestra |
 | Con cuenta de socio | "Ingresa con el DNI 30.111.222" — el DNI **de la cuenta**, que la API mantiene igual al del socio — + *Restablecer contraseña*, con el aviso de que se cierran sus sesiones abiertas y que se la dé en persona. Al guardar, "Contraseña restablecida" |
 | Con cuenta de socio, socio dado de baja | "Cuenta suspendida" / "No puede ingresar mientras el socio esté dado de baja." sin acciones: la API desactiva la cuenta con la baja y la reactiva con el socio |
+| Con cuenta de socio, visto por el superAdmin (E12b) | Además, *Hacer administrador* si el socio está activo. Confirma con "¿Hacer administrador a María Álvarez?" y "Va a ingresar con el mismo DNI y contraseña."; al terminar, "María Álvarez ya es administrador" y la card pasa a la fila de abajo. Mientras guarda, los botones de la card se deshabilitan. Un servidor que no responde a tiempo se relee: si la cuenta ya es de administrador, cuenta como hecho |
 | El socio es administrador | "Ingresa con su cuenta de administrador." sin acciones: esa contraseña se restablece desde Administradores |
 | Club sin `memberAppEnabled` | La card no se muestra |
 
@@ -403,9 +404,11 @@ Estados de §5 en *Grupo familiar*: skeleton con la forma del encabezado, la not
 `Perfil → Administradores → [+ | lápiz | baja | reactivar] → Confirmar`
 
 - **La baja es lógica y reversible**, nunca un borrado.
+- **Un admin vinculado a un socio no se queda sin cuenta al darlo de baja** (E12b, [backend_api.md](backend_api.md) §5): deja de ser administrador y sigue usando la app como socio, con la misma contraseña. El diálogo lo dice corto — *"¿Dar de baja a Juan Álvarez como administrador?"* y *"Dejará de ser administrador y podrá seguir usando la app como socio."* —, el snackbar dice *"Juan Álvarez sigue como socio"*, y sale del listado: ya no es un admin inactivo, es un socio. Se lo vuelve a hacer admin desde su ficha (§4.2.1). Lo que sigue en esta sección vale para los admins sin socio vinculado.
 - **La baja corta la sesión en el momento** ([backend_api.md](backend_api.md) §5): el admin dado de baja no puede volver a ingresar, y si tiene la app abierta su próximo pedido da `401`, el refresh también, y la app lo lleva al ingreso. Lo mismo con el reset de contraseña. El copy lo dice así.
 - Por eso la confirmación es un diálogo estándar con copy claro — *"¿Dar de baja a Juan Pérez? Vas a poder reactivarlo cuando quieras."* — y **no** el patrón de escribir el nombre. Ese patrón se reserva para acciones genuinamente irreversibles; gastarlo en algo que se deshace con un tap es fricción sin contrapartida, y lo deja desgastado para el día que exista una acción que sí lo amerite.
-- Un admin dado de baja sigue en el listado, marcado como inactivo, con la acción de reactivar en su fila. Desaparecer de la lista al desactivar hace creer que se borró.
+- Un admin sin socio vinculado dado de baja sigue en el listado, marcado como inactivo, con la acción de reactivar en su fila. Desaparecer de la lista al desactivar hace creer que se borró. El vinculado a un socio es la excepción de arriba: el snackbar dice adónde fue.
+- Una baja que no recibe respuesta a tiempo se relee: si el admin ya figura inactivo, o el vinculado ya no figura, cuenta como hecha.
 - **No hace falta lógica defensiva contra la auto-baja del superAdmin**: el listado de la API nunca devuelve esa cuenta, así que no existe la fila que se podría tocar por error.
 
 **Listado** (`/admin/admins`): activos primero y después los dados de baja. Dentro de cada bloque, los vinculados a un socio por apellido y nombre (sin acentos) y al final los sin vincular por DNI numérico: el orden sigue lo que se ve en la fila. Cada fila muestra el nombre del socio vinculado o, si no tiene, "DNI 30.222.333"; el email (o "Sin email") y, solo si está dado de baja, el badge Inactivo. Tocar la fila abre la edición; las filas dadas de baja suman *Reactivar*. FAB extendido *Nuevo administrador*. Estados de §5: skeleton, vacío con mensaje y error con *Reintentar*.
@@ -419,7 +422,7 @@ Estados de §5 en *Grupo familiar*: skeleton con la forma del encabezado, la not
 | Contraseña inicial | Solo en el alta, de 8 caracteres a 72 bytes (las letras con tilde y la ñ cuentan como dos, [backend_api.md](backend_api.md) §5), con mostrar/ocultar. La define el SUPER_ADMIN: la API no genera ninguna |
 | Socio vinculado (opcional) | Campo que abre una hoja con buscador y lista perezosa sobre los socios activos (más el vinculado, si está inactivo) y "Sin vincular". Los socios ya vinculados a otra cuenta se ven deshabilitados con "Ya tiene una cuenta de administrador", para no terminar en un `409` evitable |
 
-**La edición manda siempre `memberId`** (o `null` si se eligió "Sin vincular"): un `PATCH` sin el campo desvincula al admin de su socio ([backend_api.md](backend_api.md) §9). El `409` puede ser DNI repetido o socio ya vinculado a otra cuenta y la API no los distingue sin leer el `message`, así que el formulario avisa arriba "Ese DNI o ese socio ya los usa otra cuenta del club" y conserva lo cargado.
+**La edición manda siempre `memberId`** (o `null` si se eligió "Sin vincular"): un `PATCH` sin el campo desvincula al admin de su socio ([backend_api.md](backend_api.md) §9). El `409` puede ser DNI repetido o socio ya vinculado a otra cuenta y la API no los distingue sin leer el `message`, así que el formulario avisa arriba "Ese DNI o ese socio ya los usa otra cuenta del club" y conserva lo cargado. Si el formulario tiene un socio vinculado, el `409` también puede ser que el socio ya tenga cuenta para la app (PR #33 de la API), y el aviso dice "Ese DNI o ese socio ya los usa otra cuenta del club. Si el socio ya tiene cuenta para la app, hacelo administrador desde su ficha."
 
 En la edición, debajo del botón de guardar: **Restablecer contraseña** (hoja con la contraseña nueva y el aviso de que, si tiene la app abierta, la sesión se le cierra en el momento; como la de *Cambiar contraseña* del Perfil, no se cierra tocando afuera ni deslizando, y mientras guarda tampoco con *Cancelar* ni atrás) y **Dar de baja / Reactivar** con el diálogo estándar. Restablecer es lo que hace posible la pantalla de Recuperar contraseña (§3.1.2).
 
@@ -608,6 +611,7 @@ La columna **Falta backend** dice si la entrega necesita algo que la API todaví
 | E10 | Reporte de cuotas cobradas en PDF (lo genera el backend) | No bloquea: el endpoint está en `develop` y todavía no en `main` | ✅ Entregada (PR #14) — detrás de `FEE_RECEIPTS_ENABLED` hasta que el endpoint llegue a `main` |
 | E11 | Recuperar contraseña (informativa) | No bloquea | ✅ Entregada (PR #14). El primer ingreso del socio (`/login/activate`) no es parte de E11: va con E12+ |
 | E12a | Cuenta del socio para la app: el admin la crea y le restablece la contraseña desde la ficha del socio | Usa el PR #33 de la API, en `develop` desde el 2026-12-01 | 🚧 En revisión (PR #29) |
+| E12b | Admin ↔ socio: la baja de un admin vinculado lo deja como socio, y el superAdmin hace administrador a un socio | Usa el PR #35 de la API, en `develop` desde el 2026-12-01 | 🚧 En revisión (PR #30) |
 | E12+ | Superficie del socio completa, incluido el primer ingreso | **Bloqueada** | — |
 
 ### E1 — Migración de paleta y theming
@@ -840,6 +844,20 @@ Primer paso de la etapa 3: sin cuenta no hay superficie del socio. **Reemplaza a
 **Pendiente** (próximo corte, [backend_api.md](backend_api.md) §10): el cambio de contraseña del primer ingreso, y la superficie del socio.
 
 **Terminado cuando**: con `memberAppEnabled`, el admin crea la cuenta de un socio activo con DNI desde su ficha y le restablece la contraseña; sin DNI la card lo pide, sin botón; un socio administrador muestra su cuenta sin acciones; sin el flag, o con el socio dado de baja y sin cuenta, la card no aparece; con el socio dado de baja y con cuenta, la card la muestra suspendida; borrarle el DNI a un socio con cuenta se explica en el campo; un fallo de la cuenta no tapa la ficha y se reintenta desde la card; un `409` se explica y la card se recarga; hay tests del mapeo, del fake, del repositorio, de los casos de uso, del Cubit y del flujo en la ficha.
+
+### E12b — Admin ↔ socio
+
+Sigue a E12a y consume el PR #35 de la API. Un admin vinculado a un socio es la misma cuenta que la del socio: la baja le saca el rol, no la cuenta, y la promoción se lo devuelve.
+
+- **Baja del admin vinculado** (§4.3): diálogo y snackbar propios, y sale del listado. Se decide por `memberId`, no por el `role` de la respuesta.
+- ***Hacer administrador*** en la card de la ficha del socio (§4.2.1), solo para el superAdmin y con el socio activo. `POST /api/admins/promote` y la card se relee.
+- **Un timeout no se da por fallo sin releer**, en la baja (lista de admins) y en la promoción (cuenta del socio), como en las reservas.
+- **Fakes**: el de admins y el de cuentas de socio comparten un store en memoria de cuentas (`FakeUserAccountStore`), como `user_account` en la API.
+
+- **El `409` con un socio vinculado** puede ser que el socio ya tenga cuenta de socio (§4.3): el aviso del formulario suma que se lo haga administrador desde su ficha.
+- **Los fakes siguen las reglas del merge**: la cuenta de socio sigue al socio (DNI, baja y reactivación), no se vincula un socio a un admin dado de baja (`400`) ni se promueve la cuenta de un socio dado de baja (`400`), y la baja de un admin vinculado a un socio dado de baja deja la cuenta inactiva.
+
+**Terminado cuando**: la baja de un admin vinculado usa su diálogo, dice que sigue como socio y lo saca del listado, y su ficha muestra la cuenta de socio; la de un admin sin socio sigue igual; el superAdmin hace administrador a un socio activo con cuenta desde su ficha, y un admin no ve la acción; un timeout que entró cuenta como hecho; hay tests del fake, del data source, del repositorio, de los casos de uso, del Cubit y de los dos flujos.
 
 El orden E4 → E5 → E6 → E10 es intencional: listado antes de escrituras, y el reporte al final porque lista los pagos que E6 registra y depende de un filtro que el backend todavía no tiene.
 

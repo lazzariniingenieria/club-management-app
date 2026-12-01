@@ -3,6 +3,7 @@ import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/errors/failures.dart';
+import '../../domain/entities/admin.dart';
 import '../../domain/entities/admin_draft.dart';
 import '../../domain/usecases/reset_admin_password_use_case.dart';
 import '../../domain/usecases/save_admin_use_case.dart';
@@ -27,6 +28,7 @@ class AdminFormCubit extends Cubit<AdminFormState> {
     return _submit(
       () => _saveAdmin.create(draft, password),
       AdminFormOutcome.created,
+      conflict: AdminFormConflict(linksMember: draft.memberId != null),
     );
   }
 
@@ -34,13 +36,14 @@ class AdminFormCubit extends Cubit<AdminFormState> {
     return _submit(
       () => _saveAdmin.update(adminId, draft),
       AdminFormOutcome.updated,
+      conflict: AdminFormConflict(linksMember: draft.memberId != null),
     );
   }
 
-  Future<void> setActive(int adminId, {required bool isActive}) {
+  Future<void> setActive(Admin admin, {required bool isActive}) {
     return _submit(
-      () => _setAdminActive(adminId, isActive: isActive),
-      isActive ? AdminFormOutcome.reactivated : AdminFormOutcome.deactivated,
+      () => _setAdminActive(admin, isActive: isActive),
+      _toggleOutcome(admin, isActive: isActive),
     );
   }
 
@@ -52,19 +55,39 @@ class AdminFormCubit extends Cubit<AdminFormState> {
 
   Future<void> _submit(
     Future<Either<Failure, void>> Function() run,
-    AdminFormOutcome outcome,
-  ) async {
+    AdminFormOutcome outcome, {
+    AdminFormConflict conflict = const AdminFormConflict(),
+  }) async {
     emit(const AdminFormSubmitting());
 
     final result = await run();
     if (isClosed) return;
 
-    emit(result.fold<AdminFormState>(_stateFor, (_) => AdminFormSaved(outcome)));
+    emit(
+      result.fold<AdminFormState>(
+        (failure) => _stateFor(failure, conflict),
+        (_) => AdminFormSaved(outcome),
+      ),
+    );
   }
 
-  static AdminFormState _stateFor(Failure failure) {
+  static AdminFormOutcome _toggleOutcome(
+    Admin admin, {
+    required bool isActive,
+  }) {
+    if (isActive) return AdminFormOutcome.reactivated;
+
+    return admin.isLinkedToMember
+        ? AdminFormOutcome.keptAsMember
+        : AdminFormOutcome.deactivated;
+  }
+
+  static AdminFormState _stateFor(
+    Failure failure,
+    AdminFormConflict conflict,
+  ) {
     return failure is ConflictFailure
-        ? const AdminFormConflict()
+        ? conflict
         : AdminFormFailure(failure.userMessage);
   }
 }

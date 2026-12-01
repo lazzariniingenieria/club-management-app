@@ -1,4 +1,5 @@
 import '../../../../core/errors/exceptions.dart';
+import '../../../admins/data/datasources/fake_user_account_store.dart';
 import '../../domain/entities/member.dart';
 import '../../domain/entities/member_draft.dart';
 import '../models/member_model.dart';
@@ -8,10 +9,16 @@ class MemberFakeDataSource implements MemberRemoteDataSource {
   MemberFakeDataSource({
     this.latency = const Duration(milliseconds: 600),
     this.onDeactivated,
-  }) : _roster = [...roster];
+    this.accounts,
+  }) : _roster = [...roster] {
+    for (final member in _roster.where((member) => !member.isActive)) {
+      accounts?.followMemberStatus(member.id, isActive: false);
+    }
+  }
 
   final Duration latency;
   final void Function(int memberId)? onDeactivated;
+  final FakeUserAccountStore? accounts;
   final List<MemberModel> _roster;
 
   static const int activeMembers = 34;
@@ -64,6 +71,7 @@ class MemberFakeDataSource implements MemberRemoteDataSource {
     await Future<void>.delayed(latency);
     _rejectDuplicatedDni(draft.dni, keeping: memberId);
     _rejectDuplicatedName(draft, keeping: memberId);
+    accounts?.followMemberDni(memberId, _orNull(draft.dni));
 
     _replace(
       memberId,
@@ -94,6 +102,7 @@ class MemberFakeDataSource implements MemberRemoteDataSource {
         daysOverdue: isActive ? current.daysOverdue : 0,
       ),
     );
+    accounts?.followMemberStatus(memberId, isActive: isActive);
     if (!isActive) onDeactivated?.call(memberId);
   }
 
