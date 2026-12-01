@@ -52,7 +52,10 @@ abstract final class AppRoutes {
   static const String memberIdPathParameter = 'memberId';
   static const String familyGroupIdPathParameter = 'familyGroupId';
 
-  static const String memberSurfacePending = '/member';
+  static const String memberHome = '/home';
+  static const String memberPayments = '/payments';
+  static const String memberReservations = '/reservations';
+  static const String memberProfile = '/profile';
 
   static const String devGallery = '/dev/gallery';
 
@@ -118,6 +121,13 @@ abstract final class AppRoutes {
       location == login || location == loginForgotPassword;
 
   static bool isAdminSurface(String location) => location.startsWith(adminHome);
+
+  static bool isMemberSurface(String location) => const [
+        memberHome,
+        memberPayments,
+        memberReservations,
+        memberProfile,
+      ].contains(location);
 
   static bool isDevRoute(String location) => location.startsWith('/dev');
 }

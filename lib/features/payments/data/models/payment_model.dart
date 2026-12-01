@@ -43,7 +43,7 @@ class PaymentModel extends Payment {
       paidByMemberId: (json[_paidByMemberIdKey] as num?)?.toInt(),
       amountCents: centsFromJson(json[_amountKey] as num),
       month: BillingMonth.parse(json[_periodCoveredKey] as String),
-      method: _methodFrom(json[_paymentMethodKey] as String),
+      method: methodFromCode(json[_paymentMethodKey] as String),
       paidAt: DateTime.parse(json[_paidAtKey] as String),
       voidedAt: _instantFrom(json[_voidedAtKey] as String?),
       voidReason: json[_voidReasonKey] as String?,
@@ -75,7 +75,7 @@ class PaymentModel extends Payment {
     };
   }
 
-  static PaymentMethod _methodFrom(String code) {
+  static PaymentMethod methodFromCode(String code) {
     for (final entry in _methodCodes.entries) {
       if (entry.value == code.toUpperCase()) return entry.key;
     }

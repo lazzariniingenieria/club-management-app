@@ -23,7 +23,6 @@ class AppStrings {
 
   static const String loginSubmitButton = 'Ingresar';
   static const String loginForgotPassword = '¿Olvidaste tu contraseña?';
-  static const String loginFirstTimeUser = 'Es mi primera vez aquí';
   static const String forgotPasswordTitle = '¿Olvidaste tu contraseña?';
   static const String forgotPasswordAskAdmin =
       'Si sos administrador, pedile al administrador principal una contraseña nueva.';
@@ -1058,9 +1057,41 @@ class AppStrings {
   static String memberAccountSignsInWith(String dni) =>
       'Ingresa con el DNI $dni';
 
-  static const String memberSurfacePendingTitle = 'En preparación';
-  static const String memberSurfacePendingMessage =
-      'La app para socios todavía está en preparación. Por ahora la usan los administradores del club.';
+  static const String memberTabHome = 'Inicio';
+  static const String memberTabPayments = 'Cuotas';
+  static const String memberTabReservations = 'Reservas';
+  static const String memberTabProfile = 'Perfil';
+  static const String memberHomeTitle = 'Inicio';
+  static const String memberHomeFeeSection = 'Tu cuota';
+  static const String memberPaymentsTitle = 'Mis cuotas';
+  static const String memberReservationsTitle = 'Reservas';
+  static const String memberReservationsComingSoon =
+      'Pronto vas a poder reservar canchas desde acá. Por ahora, pedí tu turno en la administración del club.';
+  static const String memberProfileTitle = 'Perfil';
+  static const String memberProfileSignsIn =
+      'Ingresás con tu DNI y tu contraseña.';
+  static const String memberProfilePasswordHelp =
+      'Si querés cambiar tu contraseña, pedila en la administración del club.';
+  static const String ownFeeUpToDate = 'Cuota al día';
+  static const String ownFeeNoPaymentsYet = 'Todavía no tenés pagos registrados';
+  static const String ownFeeHowToPay =
+      'Para pagar, acercate a la administración del club.';
+  static String ownFeePaidThrough(String month) => 'Pagaste hasta $month';
+  static String ownFeeUnpaidCount(int months) => months == 1
+      ? 'Tenés 1 cuota sin pagar'
+      : 'Tenés $months cuotas sin pagar';
+  static String ownPaymentPaidOn(String day, String method) =>
+      'Pagado el $day · $method';
+  static const String ownPaymentDetailPaidOn = 'Fecha de pago';
+  static const String ownPaymentsEmpty =
+      'Todavía no tenés pagos registrados.';
+  static const String ownPaymentsOfflineTitle = 'Sin conexión';
+  static const String ownPaymentsOfflineMessage =
+      'No pudimos cargar tus cuotas. Revisá la conexión y probá de nuevo.';
+  static const String ownPaymentsServerErrorTitle =
+      'No pudimos cargar tus cuotas';
+  static const String ownPaymentsServerErrorMessage =
+      'El sistema del club tuvo un problema. No es tu conexión: probá de nuevo en unos minutos.';
 
   static const String logoutAction = 'Cerrar sesión';
   static const String logoutConfirmTitle = '¿Cerrar sesión?';

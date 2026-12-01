@@ -16,7 +16,7 @@ class InMemorySecureStorage implements SecureStorageService {
     values[StorageKeys.currentUser] = jsonEncode(
       UserModel(
         id: role.index + 1,
-        memberId: role == UserRole.member ? 3001 : null,
+        memberId: role == UserRole.member ? 2 : null,
         role: role,
       ).toJson(),
     );

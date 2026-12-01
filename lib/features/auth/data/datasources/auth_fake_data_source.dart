@@ -29,7 +29,7 @@ class AuthFakeDataSource implements AuthRemoteDataSource {
     ),
     FakeAccount(
       dni: '33333333',
-      user: UserModel(id: 3, memberId: 3001, role: UserRole.member),
+      user: UserModel(id: 40, memberId: 2, role: UserRole.member),
     ),
   ];
 

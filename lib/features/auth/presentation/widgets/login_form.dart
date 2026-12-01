@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/app_routes.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../shared/formatters/digit_layout_formatter.dart';
 import '../../../../shared/validation/dni_rules.dart';
@@ -108,8 +107,6 @@ class _LoginFormState extends State<LoginForm> {
                 onPressed: _submitForm,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            const _FirstTimeUserLink(),
           ],
         ),
       ),
@@ -127,22 +124,6 @@ class _ForgotPasswordLink extends StatelessWidget {
       child: TextButton(
         onPressed: () => context.push(AppRoutes.loginForgotPassword),
         child: const Text(AppStrings.loginForgotPassword),
-      ),
-    );
-  }
-}
-
-class _FirstTimeUserLink extends StatelessWidget {
-  const _FirstTimeUserLink();
-
-  @override
-  Widget build(BuildContext context) {
-    // TODO(E12): navigate to /login/activate once member sign-up exists.
-    return Center(
-      child: TextButton(
-        onPressed: null,
-        style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-        child: const Text(AppStrings.loginFirstTimeUser),
       ),
     );
   }

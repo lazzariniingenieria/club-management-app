@@ -23,7 +23,11 @@ import '../../features/dev/presentation/screens/component_gallery_screen.dart';
 import '../../features/family_groups/presentation/screens/family_group_picker_screen.dart';
 import '../../features/family_groups/presentation/screens/family_group_screen.dart';
 import '../../features/family_groups/presentation/screens/family_group_start_screen.dart';
-import '../../features/member/presentation/screens/member_surface_pending_screen.dart';
+import '../../features/member/presentation/screens/member_home_screen.dart';
+import '../../features/member/presentation/screens/member_profile_screen.dart';
+import '../../features/member/presentation/screens/member_reservations_screen.dart';
+import '../../features/member/presentation/widgets/member_shell.dart';
+import '../../features/member_payments/presentation/screens/member_payments_screen.dart';
 import '../../features/members/domain/entities/member.dart';
 import '../../features/members/domain/entities/member_collection_filter.dart';
 import '../../features/members/presentation/screens/member_form_screen.dart';
@@ -73,13 +77,10 @@ class AppRouter {
         path: AppRoutes.loginForgotPassword,
         builder: (context, state) => const ForgotPasswordScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.memberSurfacePending,
-        builder: (context, state) => const MemberSurfacePendingScreen(),
-      ),
       ..._adminPushRoutes,
       _reportRoutes,
       _adminShellRoute,
+      _memberShellRoute,
       if (kDebugMode)
         GoRoute(
           path: AppRoutes.devGallery,
@@ -103,9 +104,7 @@ class AppRouter {
 
   static String? _redirectForRole(UserRole role, String location) {
     if (!role.usesAdminSurface) {
-      return location == AppRoutes.memberSurfacePending
-          ? null
-          : AppRoutes.memberSurfacePending;
+      return AppRoutes.isMemberSurface(location) ? null : AppRoutes.memberHome;
     }
     if (!AppRoutes.isAdminSurface(location)) return AppRoutes.adminHome;
     if (location.startsWith(AppRoutes.adminAdmins) && !role.canManageAdmins) {
@@ -125,6 +124,27 @@ class AppRouter {
       _branch(
         AppRoutes.adminProfile,
         (context, state) => const AdminProfileScreen(),
+      ),
+    ],
+  );
+
+  static final StatefulShellRoute _memberShellRoute =
+      StatefulShellRoute.indexedStack(
+    builder: (context, state, navigationShell) =>
+        MemberShell(navigationShell: navigationShell),
+    branches: [
+      _branch(AppRoutes.memberHome, (context, state) => const MemberHomeScreen()),
+      _branch(
+        AppRoutes.memberPayments,
+        (context, state) => const MemberPaymentsScreen(),
+      ),
+      _branch(
+        AppRoutes.memberReservations,
+        (context, state) => const MemberReservationsScreen(),
+      ),
+      _branch(
+        AppRoutes.memberProfile,
+        (context, state) => const MemberProfileScreen(),
       ),
     ],
   );

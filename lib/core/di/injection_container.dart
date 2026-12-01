@@ -33,6 +33,7 @@ import '../../features/auth/domain/usecases/login_with_credentials_use_case.dart
 import '../../features/auth/domain/usecases/logout_use_case.dart';
 import '../../features/auth/domain/usecases/restore_session_use_case.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/cubit/login_cubit.dart';
 import '../../features/club/data/datasources/club_fake_data_source.dart';
 import '../../features/club/data/datasources/club_remote_data_source.dart';
@@ -86,6 +87,12 @@ import '../../features/member_accounts/domain/usecases/load_member_account_use_c
 import '../../features/member_accounts/domain/usecases/promote_member_to_admin_use_case.dart';
 import '../../features/member_accounts/domain/usecases/reset_member_account_password_use_case.dart';
 import '../../features/member_accounts/presentation/cubit/member_account_cubit.dart';
+import '../../features/member_payments/data/datasources/own_payments_fake_data_source.dart';
+import '../../features/member_payments/data/datasources/own_payments_remote_data_source.dart';
+import '../../features/member_payments/data/repositories/own_payments_repository_impl.dart';
+import '../../features/member_payments/domain/repositories/own_payments_repository.dart';
+import '../../features/member_payments/domain/usecases/load_own_payments_use_case.dart';
+import '../../features/member_payments/presentation/cubit/own_payments_cubit.dart';
 import '../../features/members/data/datasources/member_fake_data_source.dart';
 import '../../features/members/data/datasources/member_remote_data_source.dart';
 import '../../features/members/data/repositories/member_repository_impl.dart';
@@ -170,6 +177,7 @@ Future<void> init() async {
   _registerClub();
   _registerAdmins();
   _registerMemberAccounts();
+  _registerOwnPayments();
   _registerCourts();
   _registerCourtBlocks();
   _registerReservations();
@@ -425,6 +433,28 @@ void _registerMemberAccounts() {
       promoteToAdmin: sl(),
     ),
   );
+}
+
+void _registerOwnPayments() {
+  sl.registerLazySingleton<OwnPaymentsRemoteDataSource>(
+    () => AppEnvironment.usesFakeDataSources
+        ? OwnPaymentsFakeDataSource(
+            payments: sl(),
+            currentMemberId: _signedInMemberId,
+          )
+        : OwnPaymentsRemoteDataSourceImpl(sl(), sl()),
+  );
+  sl.registerLazySingleton<OwnPaymentsRepository>(
+    () => OwnPaymentsRepositoryImpl(remoteDataSource: sl(), logger: sl()),
+  );
+  sl.registerLazySingleton(() => LoadOwnPaymentsUseCase(sl()));
+  sl.registerFactory(() => OwnPaymentsCubit(loadOwnPayments: sl()));
+}
+
+int? _signedInMemberId() {
+  final state = sl<AuthBloc>().state;
+
+  return state is AuthAuthenticated ? state.user.memberId : null;
 }
 
 FakeUserAccountStore _fakeAccounts() {
