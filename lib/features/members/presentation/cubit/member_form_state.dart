@@ -38,6 +38,10 @@ class MemberFormDuplicatedDniOrName extends MemberFormState {
   const MemberFormDuplicatedDniOrName();
 }
 
+class MemberFormDniRequiredByAccount extends MemberFormState {
+  const MemberFormDniRequiredByAccount();
+}
+
 class MemberFormFailure extends MemberFormState {
   final String message;
 

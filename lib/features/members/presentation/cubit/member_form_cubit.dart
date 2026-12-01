@@ -39,8 +39,28 @@ class MemberFormCubit extends Cubit<MemberFormState> {
     _emitOutcome(
       result,
       memberId == null ? MemberFormOutcome.created : MemberFormOutcome.updated,
-      conflict: _conflictOf(trimmed, original?.trimmed()),
+      fieldFailure: (failure) =>
+          _fieldFailureOf(failure, trimmed, original?.trimmed()),
     );
+  }
+
+  static MemberFormState? _fieldFailureOf(
+    Failure failure,
+    MemberDraft sent,
+    MemberDraft? original,
+  ) {
+    if (failure is ConflictFailure) return _conflictOf(sent, original);
+    if (failure is ValidationFailure && _removesDni(sent, original)) {
+      return const MemberFormDniRequiredByAccount();
+    }
+
+    return null;
+  }
+
+  static bool _removesDni(MemberDraft sent, MemberDraft? original) {
+    final originalDni = original?.dni ?? '';
+
+    return sent.dni.isEmpty && originalDni.isNotEmpty;
   }
 
   static MemberFormState _conflictOf(MemberDraft sent, MemberDraft? original) {
@@ -80,21 +100,23 @@ class MemberFormCubit extends Cubit<MemberFormState> {
   void _emitOutcome(
     Either<Failure, void> result,
     MemberFormOutcome outcome, {
-    MemberFormState? conflict,
+    MemberFormState? Function(Failure failure)? fieldFailure,
   }) {
     if (isClosed) return;
 
     final MemberFormState next = result.fold(
-      (failure) => _failureFrom(failure, conflict),
+      (failure) => _failureFrom(failure, fieldFailure),
       (_) => MemberFormSaved(outcome),
     );
 
     emit(next);
   }
 
-  MemberFormState _failureFrom(Failure failure, MemberFormState? conflict) {
-    if (failure is ConflictFailure && conflict != null) return conflict;
-
-    return MemberFormFailure(failure.userMessage);
+  MemberFormState _failureFrom(
+    Failure failure,
+    MemberFormState? Function(Failure failure)? fieldFailure,
+  ) {
+    return fieldFailure?.call(failure) ??
+        MemberFormFailure(failure.userMessage);
   }
 }

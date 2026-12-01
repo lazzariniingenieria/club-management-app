@@ -121,7 +121,9 @@ class AppStrings {
   static const String memberFormMalformedEmail =
       'Revisá el email: le falta el @ o el dominio';
   static const String memberFormDniTaken =
-      'Ya hay un socio con este DNI en el club';
+      'Ya hay otro socio o una cuenta del club con este DNI';
+  static const String memberFormDniRequiredByAccount =
+      'Tiene cuenta para la app: el DNI no se puede borrar';
   static const String memberFormNameTaken =
       'Ya hay un socio con este nombre y apellido en el club';
   static const String memberFormDniOrNameTaken =
@@ -1004,6 +1006,36 @@ class AppStrings {
       'Sin conexión. No se guardó el cambio: revisá la conexión y probá de nuevo.';
   static const String saveFailedServer =
       'No pudimos guardar el cambio. El sistema del club tuvo un problema: probá de nuevo en unos minutos.';
+
+  static const String memberAccountSectionLabel = 'Cuenta para la app';
+  static const String memberAccountLoading = 'Cargando la cuenta para la app';
+  static const String memberAccountLoadFailed = 'No pudimos cargar la cuenta';
+  static const String memberAccountLoadOffline =
+      'Sin conexión: revisá la conexión y probá de nuevo.';
+  static const String memberAccountLoadServer =
+      'El sistema del club tuvo un problema.';
+  static const String memberAccountNone = 'Todavía no tiene cuenta';
+  static const String memberAccountNeedsDni =
+      'Para crear la cuenta, cargale el DNI al socio.';
+  static const String memberAccountCreateAction = 'Crear cuenta';
+  static const String memberAccountCreateTitle = 'Crear cuenta para la app';
+  static const String memberAccountCreateNotice =
+      'Dale esta contraseña al socio en persona. Ingresa con su DNI y esta contraseña.';
+  static const String memberAccountCreated = 'Cuenta creada';
+  static const String memberAccountConflict =
+      'Ya hay una cuenta con el DNI de este socio en el club.';
+  static const String memberAccountAdmin =
+      'Ingresa con su cuenta de administrador.';
+  static const String memberAccountSuspended = 'Cuenta suspendida';
+  static const String memberAccountSuspendedDetail =
+      'No puede ingresar mientras el socio esté dado de baja.';
+  static const String memberAccountResetAction = 'Restablecer contraseña';
+  static const String memberAccountResetNotice =
+      'Se cierran sus sesiones abiertas. Dale la contraseña nueva en persona.';
+  static const String memberAccountResetDone = 'Contraseña restablecida';
+
+  static String memberAccountSignsInWith(String dni) =>
+      'Ingresa con el DNI $dni';
 
   static const String memberSurfacePendingTitle = 'En preparación';
   static const String memberSurfacePendingMessage =

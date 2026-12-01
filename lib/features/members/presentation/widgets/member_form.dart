@@ -209,6 +209,8 @@ class _MemberFormState extends State<MemberForm> {
         _setTakenErrors(dniError: AppStrings.memberFormDniTaken);
       case MemberFormDuplicatedDniOrName():
         _setTakenErrors(dniError: AppStrings.memberFormDniOrNameTaken);
+      case MemberFormDniRequiredByAccount():
+        _setTakenErrors(dniError: AppStrings.memberFormDniRequiredByAccount);
       case MemberFormFailure(:final message):
         showAppSnackBar(context, message, isError: true);
       case MemberFormEditing():
