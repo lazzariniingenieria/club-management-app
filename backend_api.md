@@ -474,13 +474,14 @@ Historial del socio por `periodCovered` descendente. **Por defecto oculta los pa
 PR #34. Para **cualquier cuenta vinculada a un socio** (`MEMBER`, o un admin con `memberId`): el socio sale del `memberId` del token, nunca de la URL, así que nadie puede pedir los pagos de otro. `200`, o `404` si la cuenta no tiene socio vinculado (un admin sin socio, o el `SUPER_ADMIN`).
 
 ```json
-{ "lastPeriodCovered": "2026-11-01", "daysOverdue": 0,
+{ "lastPeriodCovered": "2026-11-01", "daysOverdue": 0, "unpaidPeriods": [],
   "payments": [ { "id": 81, "amount": 15000.00, "paidAt": "2026-11-05T13:20:00Z",
                   "periodCovered": "2026-11-01", "paymentMethod": "CASH" } ] }
 ```
 
 - `payments` trae **solo los pagos no anulados**, por `periodCovered` descendente. No expone quién lo cargó, quién lo anuló ni el motivo, **ni quién pagó** cuando lo hizo un familiar.
 - `lastPeriodCovered` es el del primer pago (`null` si nunca pagó). `daysOverdue` se calcula igual que en `GET /api/payments/delinquency` (§7) y es `0` si el socio está dado de baja.
+- `unpaidPeriods` ([PR #38](https://github.com/lazzariniingenieria/club-management-api/pull/38), abierto) son los meses que adeuda: el primer día de cada uno, en orden, desde el siguiente al último pago (o el mes de alta si nunca pagó) hasta el mes actual **del club**. `[]` si `daysOverdue` es `0` o si está dado de baja. La app muestra esos meses tal cual: no los calcula ni usa la fecha del celular.
 - No trae ni el nombre ni el estado del socio.
 
 ### `PATCH /api/payments/{paymentId}/void`

@@ -611,7 +611,7 @@ La columna **Falta backend** dice si la entrega necesita algo que la API todaví
 | E11 | Recuperar contraseña (informativa) | No bloquea | ✅ Entregada (PR #14). No hay pantalla de primer ingreso (§3.1) |
 | E12a | Cuenta del socio para la app: el admin la crea y le restablece la contraseña desde la ficha del socio | No bloquea: usa el PR #33 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #29) |
 | E12b | Admin ↔ socio: la baja de un admin vinculado lo deja como socio, y el superAdmin hace administrador a un socio | No bloquea: usa el PR #35 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #30) |
-| E12c | Superficie del socio: shell de cuatro tabs, estado de cuota e historial propios | No bloquea: usa el PR #34 de la API, ya en `develop` y todavía no en `main` | 🚧 En revisión |
+| E12c | Superficie del socio: shell de cuatro tabs, estado de cuota e historial propios | Usa el PR #34 de la API (en `develop`) y el **PR #38** (`unpaidPeriods`, abierto): mergear el #38 antes | 🚧 En revisión |
 | E12+ | Reservas propias y cambio de contraseña del socio | **Bloqueada**: el PR #37 de la API está abierto | — |
 
 ### E1 — Migración de paleta y theming
@@ -863,14 +863,14 @@ Sigue a E12a y consume el PR #35 de la API. Un admin vinculado a un socio es la 
 
 Primera entrega que ve el socio. Consume `GET /api/me/payments` (PR #34 de la API, [backend_api.md](backend_api.md) §6). Reemplaza la pantalla de "en preparación".
 
-- **Shell del socio** (§3.3) con cuatro tabs y el mismo comportamiento de atrás que el del admin. El estado de cuota se carga una vez para *Inicio* y *Cuotas*, y se refresca deslizando en cualquiera de las dos.
-- **Estado de cuota en meses**, no en días (decisión del 2026-12-01): "Cuota al día" / "Pagaste hasta noviembre 2026", o "Tenés 2 cuotas sin pagar" con los meses y "Para pagar, acercate a la administración del club." Los meses van del siguiente al último pago hasta el actual; si nunca pagó, el primero sale de restarle a hoy los `daysOverdue` de la API, que ya trae el umbral de mora del backend. No hay pago en línea: pagar es ver qué debe y cómo pagarlo.
+- **Shell del socio** (§3.3) con cuatro tabs y el mismo comportamiento de atrás que el del admin. El estado de cuota se carga una vez para *Inicio* y *Cuotas*, se refresca deslizando en cualquiera de las dos, y **se vuelve a leer al volver a la app desde segundo plano** (el socio que pagó en la administración no tiene que saber deslizar para verlo).
+- **Estado de cuota en meses**, no en días (decisión del 2026-12-01): "Cuota al día" / "Pagaste hasta noviembre 2026", o "Tenés 2 cuotas sin pagar" con los meses y "Para pagar, acercate a la administración del club." Los meses adeudados los manda la API (`unpaidPeriods`, [backend_api.md](backend_api.md) §6), calculados con el reloj del club: la app no los calcula ni usa la fecha del celular. No hay pago en línea: pagar es ver qué debe y cómo pagarlo.
 - **Historial** con `ListView` perezoso: mes, fecha de pago, medio e importe. Cada fila abre una hoja de detalle sin acciones. La API no trae quién pagó ni los anulados.
 - **Reservas** en "Próximamente" y **Perfil** con *Cerrar sesión* y cómo pedir otra contraseña.
 - **Estados** de §5: skeleton, sin conexión y error del servidor con *Reintentar*, e historial vacío.
 - **Login** sin "Es mi primera vez aquí" (§3.1). El socio del fake (DNI `33333333`) es María Álvarez (socia 2), y sus cuotas salen del fake de pagos.
 
-**Terminado cuando**: un socio que ingresa cae en *Inicio* con su estado de cuota y no puede entrar a `/admin/*`, y un admin no puede entrar al shell del socio; *Cuotas* muestra el estado y el historial, y cada pago abre su detalle; los estados de carga, error y vacío se ven y se reintentan; hay tests del cálculo de meses, del parseo, del Cubit, de los guards y del flujo.
+**Terminado cuando**: un socio que ingresa cae en *Inicio* con su estado de cuota y no puede entrar a `/admin/*`, y un admin no puede entrar al shell del socio; *Cuotas* muestra el estado y el historial, y cada pago abre su detalle; los estados de carga, error y vacío se ven y se reintentan; hay tests del parseo (incluidos los meses adeudados), del Cubit, de los guards y del flujo, incluidos volver a la app y cerrar sesión.
 
 El orden E4 → E5 → E6 → E10 es intencional: listado antes de escrituras, y el reporte al final porque lista los pagos que E6 registra y depende de un filtro que el backend todavía no tiene.
 
