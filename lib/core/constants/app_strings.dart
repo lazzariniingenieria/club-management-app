@@ -65,6 +65,36 @@ class AppStrings {
   static const String upcomingReservationsNoneLeft = 'No hay más turnos hoy.';
   static const String upcomingReservationsErrorTitle =
       'No pudimos cargar los turnos de hoy';
+  static const String reservationRequestsTitle = 'Solicitudes de reserva';
+  static const String reservationRequestsOpen =
+      'Solicitudes de reserva pendientes. Revisar';
+  static const String reservationRequestsReview = 'Revisar';
+  static const String reservationRequestsErrorTitle =
+      'No pudimos cargar las solicitudes de reserva';
+  static const String reservationRequestsEmptyTitle = 'No hay solicitudes';
+  static const String reservationRequestsEmptyHint =
+      'Cuando un socio pida una cancha, la vas a ver acá para aprobarla o rechazarla.';
+  static const String reservationApprove = 'Aprobar';
+  static const String reservationApproved = 'Reserva aprobada';
+  static const String reservationReject = 'Rechazar';
+  static const String reservationRejectConfirm = 'Rechazar solicitud';
+  static const String reservationRejected = 'Solicitud rechazada';
+
+  static String reservationRequestsCount(int count) =>
+      count == 1 ? '1 solicitud pendiente' : '$count solicitudes pendientes';
+
+  static String reservationRejectTitle(String name) =>
+      '¿Rechazar la solicitud de $name?';
+
+  static String reservationRejectMessage(String court, String when) =>
+      '$court, $when. El horario queda libre y el socio ve la solicitud rechazada.';
+
+  static String reservationApproveSemantics(String hours, String holder) =>
+      'Aprobar $hours, $holder';
+
+  static String reservationRejectSemantics(String hours, String holder) =>
+      'Rechazar $hours, $holder';
+
   static const String adminHomeNewMemberAccess = 'Nuevo socio';
   static const String adminHomeRegisterPaymentAccess = 'Registrar pago';
 

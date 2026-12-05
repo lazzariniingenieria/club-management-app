@@ -116,6 +116,7 @@ Rutas push, fuera de los tabs:
 | `ActiveMembersCard` | "TOTAL DE SOCIOS" + contador de activos | Card navy sólida, texto blanco | → tab **Socios** con el chip **Todos** |
 | `OverdueMembersCard` | "SOCIOS EN MORA" + contador | Card azul claro, contador en rojo | → tab **Socios** con el chip **En mora** |
 | `ReportsAccessCard` | "REPORTES Y MÉTRICAS" + chevron | Card blanca con borde, ícono de barras | → Reportes y métricas (§4.7). Va fuera del bloque de contadores, así sigue a mano aunque el resumen no cargue |
+| `PendingReservationsCard` (E12d, solo con `courtsEnabled`) | "SOLICITUDES DE RESERVA" + "2 solicitudes pendientes" y *Revisar*. **Sin solicitudes, o mientras carga, no se dibuja**: no ocupa lugar cuando no hay nada que resolver | Card azul claro, igual que la de próximos turnos. Va **arriba** de ella, porque es lo único de la pantalla que espera una respuesta | → solicitudes (`/admin/reservations/requests`) |
 | `UpcomingReservationsCard` (E9d, solo con `courtsEnabled`) | "PRÓXIMOS TURNOS" + los 3 próximos de hoy que no terminaron: socio o actividad, cancha y horario. Sin ninguno, "No hay más turnos hoy." | Card azul claro, horario en azul a la derecha. **Va al final, debajo de los accesos rápidos**: arriba empujaba *Nuevo socio* y *Registrar pago* fuera de la pantalla en un celular chico | → agenda |
 
 **Accesos Rápidos** — dos cards lado a lado, cada una una **acción**, no un destino que ya está en otro lado: *Nuevo socio* (navy) → alta de socio (`/admin/members/new`), *Registrar pago* (verde) → elegir socio → registro de pago (§4.2). Hasta E6 estuvo dibujada en gris.
@@ -517,6 +518,7 @@ Una ruta con un `:familyGroupId` que no es un número vuelve a Socios, igual que
 │   ├── /admin/courts   (+ /new, /:courtId/edit)       ← gestión de canchas (E9a)
 │   ├── /admin/courts/:courtId/blocks  (+ /new, /new/review)  ← bloqueos de la cancha (E9b; revisión E9d)
 │   ├── /admin/reservations/new  (+ /confirm)        ← nueva reserva (E9c)
+│   ├── /admin/reservations/requests                 ← solicitudes de reserva de los socios (E12d)
 │   ├── /admin/reservations/recurring  (+ /new, /new/confirm, /detail)  ← turnos fijos (E9d)
 │   └── /admin/admins   (+ /new, /:adminId/edit)      ← solo superAdmin
 └── StatefulShellRoute (socio)      ← E12c
@@ -612,7 +614,8 @@ La columna **Falta backend** dice si la entrega necesita algo que la API todaví
 | E12a | Cuenta del socio para la app: el admin la crea y le restablece la contraseña desde la ficha del socio | No bloquea: usa el PR #33 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #29) |
 | E12b | Admin ↔ socio: la baja de un admin vinculado lo deja como socio, y el superAdmin hace administrador a un socio | No bloquea: usa el PR #35 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #30) |
 | E12c | Superficie del socio: shell de cuatro tabs, estado de cuota e historial propios | Usa el PR #34 de la API (en `develop`) y el **PR #38** (`unpaidPeriods`, abierto): mergear el #38 antes | 🚧 En revisión |
-| E12+ | Reservas propias y cambio de contraseña del socio | **Bloqueada**: el PR #37 de la API está abierto | — |
+| E12d | Solicitudes de reserva de los socios: el admin las aprueba o las rechaza | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | 🚧 En revisión |
+| E12e | Reservas propias y cambio de contraseña del socio | No bloquea: el PR #37 de la API ya está en `develop`. Va después de E12d | — |
 
 ### E1 — Migración de paleta y theming
 
@@ -871,6 +874,20 @@ Primera entrega que ve el socio. Consume `GET /api/me/payments` (PR #34 de la AP
 - **Login** sin "Es mi primera vez aquí" (§3.1). El socio del fake (DNI `33333333`) es María Álvarez (socia 2), y sus cuotas salen del fake de pagos.
 
 **Terminado cuando**: un socio que ingresa cae en *Inicio* con su estado de cuota y no puede entrar a `/admin/*`, y un admin no puede entrar al shell del socio; *Cuotas* muestra el estado y el historial, y cada pago abre su detalle; los estados de carga, error y vacío se ven y se reintentan; hay tests del parseo (incluidos los meses adeudados), del Cubit, de los guards y del flujo, incluidos volver a la app y cerrar sesión.
+
+### E12d — Solicitudes de reserva (admin)
+
+Las reservas que pide un socio nacen **pendientes** y las resuelve un administrador ([backend_api.md](backend_api.md) §5, PR #37 de la API). Esta entrega es el lado del admin: sin ella, lo que el socio pida queda sin respuesta. Consume `GET /api/reservations/pending` y `PATCH /api/reservations/{id}/approve` y `/reject`.
+
+- **Card en el Inicio** (§3.2.1), solo con `courtsEnabled` y solo si hay solicitudes: cuántas esperan y *Revisar*. Si no se pudo cargar, muestra el error con *Reintentar*.
+- **Pantalla *Solicitudes de reserva*** (`/admin/reservations/requests`, fuera del shell como *Nueva reserva*): una tarjeta por solicitud, la más próxima primero, con quién la pidió, la cancha, el día y el horario. Si el socio está en mora, lo avisa con la misma etiqueta del resto de la app ("12 días de mora"), calculada con el padrón; **no impide aprobar**, como pasa al reservar para un socio (§4.4).
+- **Aprobar** no pide confirmación: es lo esperado y se deshace cancelando la reserva. Avisa "Reserva aprobada". Si el horario se ocupó mientras tanto (`409`), la solicitud sigue pendiente y la pantalla se recarga con el error a la vista.
+- **Rechazar** sí pide confirmación ("¿Rechazar la solicitud de María Álvarez?"), con *Volver* y *Rechazar solicitud*: el socio la ve rechazada y no se puede revertir. Avisa "Solicitud rechazada".
+- Mientras una solicitud se resuelve, sus dos botones quedan deshabilitados. Las tarjetas se recargan solas con cualquier cambio de reservas, así que una solicitud que otro admin ya resolvió desaparece sin pedirlo.
+- **La agenda no cambia**: solo muestra las confirmadas, y una pendiente no ocupa la cancha. Recién aprobada aparece ahí.
+- Fake con dos solicitudes para dentro de tres días (una de un socio en mora), así se ve sin servidor.
+
+**Terminado cuando**: un admin ve en el Inicio cuántas solicitudes esperan, las abre, aprueba una y la ve en la agenda, rechaza otra con confirmación, y ve el estado vacío al resolver la última; un club sin canchas no ve nada de esto; hay tests del caso de uso, del Cubit, de la card, del origen de datos (ruta y método) y del flujo.
 
 El orden E4 → E5 → E6 → E10 es intencional: listado antes de escrituras, y el reporte al final porque lista los pagos que E6 registra y depende de un filtro que el backend todavía no tiene.
 

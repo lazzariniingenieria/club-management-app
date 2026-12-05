@@ -10,12 +10,14 @@ class ReservationFakeDataSource implements ReservationRemoteDataSource {
   ReservationFakeDataSource({
     this.latency = const Duration(milliseconds: 600),
     DateTime Function() clock = DateTime.now,
-  }) : _clock = clock,
-        _reservations = _seeded(clock());
+  })  : _clock = clock,
+        _reservations = _seeded(clock()),
+        _pending = _seededPending(clock());
 
   final Duration latency;
   final DateTime Function() _clock;
   final List<ReservationModel> _reservations;
+  final List<ReservationModel> _pending;
   final Set<int> _cancelledIds = {};
 
   static const int seededReservationId = 1;
@@ -26,6 +28,10 @@ class ReservationFakeDataSource implements ReservationRemoteDataSource {
   static const int seededRecurringMemberId = 1;
   static const int seededActivityReservationId = 3;
   static const String seededActivity = 'Clases de tenis';
+  static const int seededPendingId = 101;
+  static const int seededPendingMemberId = 2;
+  static const int seededOverduePendingId = 102;
+  static const int seededOverduePendingMemberId = 1;
 
   static List<ReservationModel> _seeded(DateTime now) {
     final inTwoDays = DateTime(now.year, now.month, now.day + 2);
@@ -60,6 +66,64 @@ class ReservationFakeDataSource implements ReservationRemoteDataSource {
         endTime: const ClockTime(18, 0),
       ),
     ];
+  }
+
+  static List<ReservationModel> _seededPending(DateTime now) {
+    final inThreeDays = DateTime(now.year, now.month, now.day + 3);
+
+    return [
+      ReservationModel(
+        id: seededPendingId,
+        courtId: 1,
+        memberId: seededPendingMemberId,
+        date: inThreeDays,
+        startTime: const ClockTime(10, 0),
+        endTime: const ClockTime(11, 0),
+      ),
+      ReservationModel(
+        id: seededOverduePendingId,
+        courtId: seededCourtId,
+        memberId: seededOverduePendingMemberId,
+        date: inThreeDays,
+        startTime: const ClockTime(12, 0),
+        endTime: const ClockTime(13, 30),
+      ),
+    ];
+  }
+
+  @override
+  Future<List<ReservationModel>> fetchPendingReservations() async {
+    await Future<void>.delayed(latency);
+
+    return List.of(_pending);
+  }
+
+  @override
+  Future<void> approveReservation(int reservationId) async {
+    await Future<void>.delayed(latency);
+    final index = _pending.indexWhere((each) => each.id == reservationId);
+    if (index < 0) throw NotFoundException('Reservation is not pending');
+
+    final reservation = _pending[index];
+    final taken = _reservations.any(
+      (each) =>
+          each.courtId == reservation.courtId &&
+          _sameDay(each.date, reservation.date) &&
+          each.overlaps(reservation.startTime, reservation.endTime),
+    );
+    if (taken) throw ConflictException('court already reserved at that time');
+
+    _pending.removeAt(index);
+    _reservations.add(reservation);
+  }
+
+  @override
+  Future<void> rejectReservation(int reservationId) async {
+    await Future<void>.delayed(latency);
+    final index = _pending.indexWhere((each) => each.id == reservationId);
+    if (index < 0) throw NotFoundException('Reservation is not pending');
+
+    _pending.removeAt(index);
   }
 
   @override
@@ -220,7 +284,7 @@ class ReservationFakeDataSource implements ReservationRemoteDataSource {
   int _nextId() {
     var highestId = 0;
 
-    for (final reservation in _reservations) {
+    for (final reservation in [..._reservations, ..._pending]) {
       if (reservation.id > highestId) highestId = reservation.id;
     }
 

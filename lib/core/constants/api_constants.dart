@@ -46,8 +46,16 @@ abstract final class ApiConstants {
 
   static String reservationsOf(String day) => '$reservations?date=$day';
 
+  static const String pendingReservations = '$reservations/pending';
+
   static String reservationCancellation(int reservationId) =>
       '$reservations/$reservationId/cancel';
+
+  static String reservationApproval(int reservationId) =>
+      '$reservations/$reservationId/approve';
+
+  static String reservationRejection(int reservationId) =>
+      '$reservations/$reservationId/reject';
 
   static const String recurringSlots = '/recurring-slots';
 

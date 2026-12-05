@@ -11,7 +11,9 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/inline_error_card.dart';
 import '../../../../shared/widgets/skeleton_box.dart';
 import '../../../members/domain/entities/member_collection_filter.dart';
+import '../../../reservations/presentation/cubit/pending_reservations_cubit.dart';
 import '../../../reservations/presentation/cubit/upcoming_reservations_cubit.dart';
+import '../../../reservations/presentation/widgets/pending_reservations_card.dart';
 import '../../../reservations/presentation/widgets/upcoming_reservations_card.dart';
 import '../../domain/entities/admin_summary.dart';
 import '../cubit/admin_home_cubit.dart';
@@ -33,6 +35,9 @@ class AdminHomeScreen extends StatelessWidget {
         ),
         BlocProvider<UpcomingReservationsCubit>(
           create: (_) => sl<UpcomingReservationsCubit>()..load(),
+        ),
+        BlocProvider<PendingReservationsCubit>(
+          create: (_) => sl<PendingReservationsCubit>()..load(),
         ),
       ],
       child: const AdminScaffold(
@@ -91,6 +96,7 @@ Future<void> _reloadHome(BuildContext context) async {
   await Future.wait([
     context.read<AdminHomeCubit>().load(),
     context.read<UpcomingReservationsCubit>().load(),
+    context.read<PendingReservationsCubit>().load(),
   ]);
 }
 
@@ -98,6 +104,7 @@ Future<void> _refreshHome(BuildContext context) async {
   await Future.wait([
     context.read<AdminHomeCubit>().load(),
     context.read<UpcomingReservationsCubit>().refresh(),
+    context.read<PendingReservationsCubit>().refresh(),
   ]);
 }
 
@@ -121,6 +128,7 @@ class _AdminHomeBody extends StatelessWidget {
           _SectionTitle(AppStrings.adminHomeQuickAccessTitle),
           SizedBox(height: AppSpacing.md),
           _QuickAccessRow(),
+          _PendingReservations(),
           _UpcomingReservations(),
         ],
       ),
@@ -135,6 +143,17 @@ class _ReportsAccess extends StatelessWidget {
   Widget build(BuildContext context) {
     return ReportsAccessCard(
       onTap: () => context.push(AppRoutes.adminReports),
+    );
+  }
+}
+
+class _PendingReservations extends StatelessWidget {
+  const _PendingReservations();
+
+  @override
+  Widget build(BuildContext context) {
+    return PendingReservationsCard(
+      onReview: () => context.push(AppRoutes.adminReservationRequests),
     );
   }
 }
