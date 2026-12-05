@@ -58,7 +58,7 @@ void main() {
     expect(find.text(AppStrings.roleBadgeSuperAdmin), findsOneWidget);
   });
 
-  testWidgets('a member signs in and is told the surface is being prepared', (
+  testWidgets('a member signs in and lands on their own home', (
     tester,
   ) async {
     await bootApp(tester);
@@ -69,8 +69,8 @@ void main() {
       password: AuthFakeDataSource.sharedPassword,
     );
 
-    expect(currentLocation(), AppRoutes.memberSurfacePending);
-    expect(find.text(AppStrings.memberSurfacePendingMessage), findsOneWidget);
+    expect(currentLocation(), AppRoutes.memberHome);
+    expect(find.text(AppStrings.memberHomeFeeSection.toUpperCase()), findsOneWidget);
   });
 
   testWidgets('wrong credentials keep the user on the login screen', (

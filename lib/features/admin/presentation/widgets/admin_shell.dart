@@ -4,8 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/di/injection_container.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/app_navigation_bar_theme.dart';
 import '../cubit/courts_enabled_cubit.dart';
 
 class AdminShell extends StatelessWidget {
@@ -93,7 +92,7 @@ class _ShellScaffold extends StatelessWidget {
       child: Scaffold(
         body: navigationShell,
         bottomNavigationBar: NavigationBarTheme(
-          data: _navigationBarTheme,
+          data: AppNavigationBarTheme.data,
           child: NavigationBar(
             selectedIndex: _selectedDestination,
             onDestinationSelected: _onDestinationSelected,
@@ -105,25 +104,4 @@ class _ShellScaffold extends StatelessWidget {
       ),
     );
   }
-
-  static final NavigationBarThemeData _navigationBarTheme =
-      NavigationBarThemeData(
-    backgroundColor: AppColors.brandNavy,
-    indicatorColor: AppColors.accentBlue,
-    surfaceTintColor: Colors.transparent,
-    labelTextStyle: WidgetStateProperty.resolveWith(
-      (states) => AppTextStyles.badgeLabel.copyWith(
-        color: states.contains(WidgetState.selected)
-            ? AppColors.textOnDark
-            : AppColors.infoSurface,
-      ),
-    ),
-    iconTheme: WidgetStateProperty.resolveWith(
-      (states) => IconThemeData(
-        color: states.contains(WidgetState.selected)
-            ? AppColors.textOnDark
-            : AppColors.infoSurface,
-      ),
-    ),
-  );
 }

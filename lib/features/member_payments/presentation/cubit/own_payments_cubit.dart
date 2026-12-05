@@ -1,0 +1,26 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/errors/failures.dart';
+import '../../domain/usecases/load_own_payments_use_case.dart';
+import 'own_payments_state.dart';
+
+class OwnPaymentsCubit extends Cubit<OwnPaymentsState> {
+  final LoadOwnPaymentsUseCase _loadOwnPayments;
+
+  OwnPaymentsCubit({required LoadOwnPaymentsUseCase loadOwnPayments})
+      : _loadOwnPayments = loadOwnPayments,
+        super(const OwnPaymentsLoading());
+
+  Future<void> load() async {
+    if (state is! OwnPaymentsReady) emit(const OwnPaymentsLoading());
+
+    final result = await _loadOwnPayments();
+    if (isClosed) return;
+
+    emit(result.fold(_stateFor, OwnPaymentsReady.new));
+  }
+
+  static OwnPaymentsState _stateFor(Failure failure) {
+    return OwnPaymentsFailure(isOffline: failure is NetworkFailure);
+  }
+}

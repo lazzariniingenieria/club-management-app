@@ -61,10 +61,10 @@ Mobile app for members and administrators of a neighborhood club: court booking,
 One app for the three roles (`SUPER_ADMIN`, `ADMIN`, `MEMBER`), delivered to the club in three stages that the API switches on per club:
 1. **Members and fees** — admin surface only.
 2. **Courts and bookings** (`courtsEnabled` in `/api/clubs/me`) — still admin only.
-3. **Member self-service** (the club's `member_app_enabled` flag, which the API does not expose yet) — the member's own surface: their payments and their bookings.
+3. **Member self-service** (the club's `member_app_enabled` flag, exposed as `memberAppEnabled` in `/api/clubs/me`) — the member's own surface: their payments and their bookings.
 
 Two rules about the DNI follow from that and apply everywhere in the app:
-- **Every account logs in with DNI + password, and nobody registers themselves.** In stage 3 a member who wants the app asks an admin, who creates the account and gives them the initial password — the same way the super admin creates admin accounts today. The app has no sign-up screen and no password recovery by email. Whether the first login forces a password change is not decided yet.
+- **Every account logs in with DNI + password, and nobody registers themselves.** In stage 3 a member who wants the app asks an admin, who creates the account and gives them the initial password — the same way the super admin creates admin accounts today. The app has no sign-up screen and no password recovery by email. The first login does not force a password change (decided 2026-12-01): the member keeps the password the admin gave them, and changing it is a separate, optional action.
 - **A member's DNI is optional.** Some members won't give it when they join, so `Member.dni` is nullable and the member form doesn't require it; it is loaded later, at the latest when the member asks for an account. An admin's DNI stays required, because it is the login. Wherever a member's DNI would be shown, a member without one reads "Sin DNI".
 - **A member's full name is unique in the club**, ignoring letter case, with or without DNI. Since the DNI can be missing, the name is the one identifier every member has. The API answers `409` to a repeated name, and the member form shows it on the field instead of a snack bar.
 

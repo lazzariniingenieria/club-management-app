@@ -36,27 +36,34 @@ void main() {
   });
 
   group('member', () {
-    testWidgets('lands on the surface-pending screen, not on a shell', (
-      tester,
-    ) async {
+    testWidgets('lands on the home of the member shell', (tester) async {
       await bootApp(tester, signedInAs: UserRole.member);
 
-      expect(currentLocation(), AppRoutes.memberSurfacePending);
-      expect(find.text(AppStrings.memberSurfacePendingTitle), findsOneWidget);
+      expect(currentLocation(), AppRoutes.memberHome);
+      expect(find.text(AppStrings.memberTabPayments), findsOneWidget);
+      expect(find.text(AppStrings.adminTabMembers), findsNothing);
     });
 
     testWidgets('cannot reach the admin surface', (tester) async {
       await bootApp(tester, signedInAs: UserRole.member);
 
       await navigateTo(tester, AppRoutes.adminHome);
-      expect(currentLocation(), AppRoutes.memberSurfacePending);
+      expect(currentLocation(), AppRoutes.memberHome);
 
       await navigateTo(tester, AppRoutes.adminMembers);
-      expect(currentLocation(), AppRoutes.memberSurfacePending);
+      expect(currentLocation(), AppRoutes.memberHome);
     });
   });
 
   group('admin', () {
+    testWidgets('cannot reach the member surface', (tester) async {
+      await bootApp(tester, signedInAs: UserRole.admin);
+
+      await navigateTo(tester, AppRoutes.memberPayments);
+
+      expect(currentLocation(), AppRoutes.adminHome);
+    });
+
     testWidgets('lands on the admin home and shows only the working tabs', (
       tester,
     ) async {
