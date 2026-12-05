@@ -55,21 +55,53 @@ class MemberShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<OwnPaymentsCubit>(
       create: (_) => sl<OwnPaymentsCubit>()..load(),
-      child: PopScope(
-        canPop: _isOnHome,
-        onPopInvokedWithResult: _returnHomeInsteadOfLeaving,
-        child: Scaffold(
-          body: navigationShell,
-          bottomNavigationBar: NavigationBarTheme(
-            data: AppNavigationBarTheme.data,
-            child: NavigationBar(
-              selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: _onDestinationSelected,
-              destinations: destinations,
+      child: _ReloadOnResume(
+        child: PopScope(
+          canPop: _isOnHome,
+          onPopInvokedWithResult: _returnHomeInsteadOfLeaving,
+          child: Scaffold(
+            body: navigationShell,
+            bottomNavigationBar: NavigationBarTheme(
+              data: AppNavigationBarTheme.data,
+              child: NavigationBar(
+                selectedIndex: navigationShell.currentIndex,
+                onDestinationSelected: _onDestinationSelected,
+                destinations: destinations,
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+class _ReloadOnResume extends StatefulWidget {
+  final Widget child;
+
+  const _ReloadOnResume({required this.child});
+
+  @override
+  State<_ReloadOnResume> createState() => _ReloadOnResumeState();
+}
+
+class _ReloadOnResumeState extends State<_ReloadOnResume> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _reload);
+  }
+
+  void _reload() => context.read<OwnPaymentsCubit>().load();
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

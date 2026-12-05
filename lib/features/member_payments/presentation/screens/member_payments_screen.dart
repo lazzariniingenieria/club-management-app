@@ -77,7 +77,7 @@ class _PaymentsSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OwnFeeStatusCard(ownPayments: state.ownPayments, today: state.today),
+        OwnFeeStatusCard(ownPayments: state.ownPayments),
         const SizedBox(height: AppSpacing.xl),
         Semantics(
           header: true,

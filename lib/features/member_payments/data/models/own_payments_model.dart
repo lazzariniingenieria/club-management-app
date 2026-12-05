@@ -7,12 +7,12 @@ import '../../domain/entities/own_payments.dart';
 class OwnPaymentsModel extends OwnPayments {
   const OwnPaymentsModel({
     required super.lastPaidMonth,
-    required super.daysOverdue,
+    required super.unpaidMonths,
     required super.payments,
   });
 
   static const String _lastPeriodCoveredKey = 'lastPeriodCovered';
-  static const String _daysOverdueKey = 'daysOverdue';
+  static const String _unpaidPeriodsKey = 'unpaidPeriods';
   static const String _paymentsKey = 'payments';
   static const String _idKey = 'id';
   static const String _amountKey = 'amount';
@@ -27,10 +27,13 @@ class OwnPaymentsModel extends OwnPayments {
       lastPaidMonth: lastPeriodCovered == null
           ? null
           : BillingMonth.parse(lastPeriodCovered),
-      daysOverdue: (json[_daysOverdueKey] as num).toInt(),
+      unpaidMonths: [
+        for (final period in json[_unpaidPeriodsKey] as List<dynamic>)
+          BillingMonth.parse(period as String),
+      ],
       payments: [
-        for (final row
-            in (json[_paymentsKey] as List<dynamic>).cast<Map<String, dynamic>>())
+        for (final row in (json[_paymentsKey] as List<dynamic>)
+            .cast<Map<String, dynamic>>())
           _paymentFromJson(row),
       ],
     );

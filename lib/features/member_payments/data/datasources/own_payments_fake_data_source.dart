@@ -1,5 +1,6 @@
 import '../../../../core/errors/exceptions.dart';
 import '../../../payments/data/datasources/payment_remote_data_source.dart';
+import '../../../payments/domain/entities/billing_month.dart';
 import '../../../payments/domain/entities/member_ledger.dart';
 import '../../domain/entities/own_payment.dart';
 import '../models/own_payments_model.dart';
@@ -31,7 +32,7 @@ class OwnPaymentsFakeDataSource implements OwnPaymentsRemoteDataSource {
 
     return OwnPaymentsModel(
       lastPaidMonth: ledger.lastPaidMonth,
-      daysOverdue: ledger.member.isActive ? ledger.member.daysOverdue : 0,
+      unpaidMonths: _unpaidMonthsOf(ledger, DateTime.now()),
       payments: [
         for (final payment in live)
           OwnPayment(
@@ -43,5 +44,20 @@ class OwnPaymentsFakeDataSource implements OwnPaymentsRemoteDataSource {
           ),
       ],
     );
+  }
+
+  static List<BillingMonth> _unpaidMonthsOf(
+      MemberLedger ledger, DateTime today) {
+    final member = ledger.member;
+    if (!member.isActive || member.daysOverdue == 0) return const [];
+
+    final current = BillingMonth.of(today);
+
+    return [
+      for (var month = ledger.suggestedMonth(today);
+          !current.isBefore(month);
+          month = month.next)
+        month,
+    ];
   }
 }

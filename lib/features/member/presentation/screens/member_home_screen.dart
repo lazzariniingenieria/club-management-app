@@ -63,7 +63,6 @@ class _HomeContent extends StatelessWidget {
           if (current is OwnPaymentsReady)
             OwnFeeStatusCard(
               ownPayments: current.ownPayments,
-              today: current.today,
               onOpen: () => _openPayments(context),
             )
           else

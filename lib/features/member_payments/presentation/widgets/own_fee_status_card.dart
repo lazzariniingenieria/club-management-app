@@ -10,19 +10,17 @@ import '../../domain/entities/own_payments.dart';
 
 class OwnFeeStatusCard extends StatelessWidget {
   final OwnPayments ownPayments;
-  final DateTime today;
   final VoidCallback? onOpen;
 
   const OwnFeeStatusCard({
     super.key,
     required this.ownPayments,
-    required this.today,
     this.onOpen,
   });
 
   @override
   Widget build(BuildContext context) {
-    final status = _FeeStatus.of(ownPayments, today);
+    final status = _FeeStatus.of(ownPayments);
 
     return Semantics(
       container: true,
@@ -114,8 +112,8 @@ class _FeeStatus {
     this.note,
   });
 
-  factory _FeeStatus.of(OwnPayments ownPayments, DateTime today) {
-    final unpaid = ownPayments.unpaidMonths(today);
+  factory _FeeStatus.of(OwnPayments ownPayments) {
+    final unpaid = ownPayments.unpaidMonths;
     if (unpaid.isEmpty) {
       return _FeeStatus(
         title: AppStrings.ownFeeUpToDate,

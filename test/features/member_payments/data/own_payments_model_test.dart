@@ -9,6 +9,7 @@ void main() {
     final model = OwnPaymentsModel.fromJson(const {
       'lastPeriodCovered': '2026-11-01',
       'daysOverdue': 0,
+      'unpaidPeriods': <Object>[],
       'payments': [
         {
           'id': 81,
@@ -21,7 +22,7 @@ void main() {
     });
 
     expect(model.lastPaidMonth, const BillingMonth(2026, 11));
-    expect(model.daysOverdue, 0);
+    expect(model.unpaidMonths, isEmpty);
     expect(model.payments, [
       OwnPayment(
         id: 81,
@@ -37,11 +38,37 @@ void main() {
     final model = OwnPaymentsModel.fromJson(const {
       'lastPeriodCovered': null,
       'daysOverdue': 12,
+      'unpaidPeriods': ['2026-11-01'],
       'payments': <Object>[],
     });
 
     expect(model.lastPaidMonth, isNull);
-    expect(model.daysOverdue, 12);
     expect(model.payments, isEmpty);
+  });
+
+  test('reads the unpaid months the API lists, in order', () {
+    final model = OwnPaymentsModel.fromJson(const {
+      'lastPeriodCovered': '2026-09-01',
+      'daysOverdue': 39,
+      'unpaidPeriods': ['2026-10-01', '2026-11-01'],
+      'payments': <Object>[],
+    });
+
+    expect(model.unpaidMonths, const [
+      BillingMonth(2026, 10),
+      BillingMonth(2026, 11),
+    ]);
+    expect(model.isOverdue, isTrue);
+  });
+
+  test('a response without the unpaid months breaks the contract', () {
+    expect(
+      () => OwnPaymentsModel.fromJson(const {
+        'lastPeriodCovered': '2026-09-01',
+        'daysOverdue': 39,
+        'payments': <Object>[],
+      }),
+      throwsA(isA<TypeError>()),
+    );
   });
 }

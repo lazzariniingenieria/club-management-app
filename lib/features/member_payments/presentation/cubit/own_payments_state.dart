@@ -15,12 +15,11 @@ class OwnPaymentsLoading extends OwnPaymentsState {
 
 class OwnPaymentsReady extends OwnPaymentsState {
   final OwnPayments ownPayments;
-  final DateTime today;
 
-  const OwnPaymentsReady(this.ownPayments, {required this.today});
+  const OwnPaymentsReady(this.ownPayments);
 
   @override
-  List<Object?> get props => [ownPayments, today];
+  List<Object?> get props => [ownPayments];
 }
 
 class OwnPaymentsFailure extends OwnPaymentsState {

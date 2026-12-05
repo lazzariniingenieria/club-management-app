@@ -6,13 +6,9 @@ import 'own_payments_state.dart';
 
 class OwnPaymentsCubit extends Cubit<OwnPaymentsState> {
   final LoadOwnPaymentsUseCase _loadOwnPayments;
-  final DateTime Function() _clock;
 
-  OwnPaymentsCubit({
-    required LoadOwnPaymentsUseCase loadOwnPayments,
-    DateTime Function() clock = DateTime.now,
-  })  : _loadOwnPayments = loadOwnPayments,
-        _clock = clock,
+  OwnPaymentsCubit({required LoadOwnPaymentsUseCase loadOwnPayments})
+      : _loadOwnPayments = loadOwnPayments,
         super(const OwnPaymentsLoading());
 
   Future<void> load() async {
@@ -21,12 +17,7 @@ class OwnPaymentsCubit extends Cubit<OwnPaymentsState> {
     final result = await _loadOwnPayments();
     if (isClosed) return;
 
-    emit(
-      result.fold(
-        _stateFor,
-        (ownPayments) => OwnPaymentsReady(ownPayments, today: _clock()),
-      ),
-    );
+    emit(result.fold(_stateFor, OwnPaymentsReady.new));
   }
 
   static OwnPaymentsState _stateFor(Failure failure) {
