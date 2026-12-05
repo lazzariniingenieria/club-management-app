@@ -330,6 +330,16 @@ PR #27, en `develop` y todavía no en `main`. `POST` (`201`), `GET ?date=yyyy-MM
 
 **`GET`** trae solo las **confirmadas** de ese día, de todas las canchas del club o de una, por hora de inicio, **de cualquier origen**: con el PR #28 incluye las fechas de turnos fijos y de actividades. `date` es obligatorio (`400` con `details: ["date: date is required"]`).
 
+**Solicitudes pendientes (PR #37, en `develop`).** Una reserva que pide un socio (`POST /api/me/reservations`) nace en `PENDING` y **no ocupa la cancha**: solo las `CONFIRMED` la ocupan (el `EXCLUDE` de `V16` se aplica solo a ellas). `status` pasa a ser `PENDING`, `CONFIRMED`, `REJECTED` o `CANCELLED`, y la respuesta suma `reviewedAt` y `reviewedByUserId` (`null` hasta que un admin resuelve). Las crea el admin siempre confirmadas, como antes.
+
+| Endpoint | Qué hace |
+| :--- | :--- |
+| `GET /api/reservations/pending` | Las solicitudes `PENDING` del club, de todas las canchas, por fecha y hora. Mismo `ReservationResponse` que la agenda |
+| `PATCH /api/reservations/{id}/approve` | Pasa a `CONFIRMED`. Vuelve a validar que haya lugar: pisada por otra confirmada o por un bloqueo → **`409`**, y la solicitud sigue `PENDING`. No está `PENDING` → `409` ("Reservation N is not pending", o "was rejected" si ya la rechazaron). Responde `ReservationCreatedResponse` con `memberDaysOverdue`, que la app **no lee** (la mora la calcula con el padrón) |
+| `PATCH /api/reservations/{id}/reject` | Pasa a `REJECTED`. No está `PENDING` → `409` |
+
+`GET /api/reservations?date=` sigue trayendo **solo las confirmadas**, así que la agenda no muestra las pendientes. Cancelar una `REJECTED` da `409`.
+
 **`PATCH /{id}/cancel`** pasa la reserva a `CANCELLED`, con `cancelledAt` y `cancelledByUserId`. Ya cancelada → `409`. Sirve también para **saltear una fecha** de un turno fijo o de una actividad: el turno sigue las demás semanas.
 
 **Dar de baja una cancha** (`PATCH /api/courts/{id}/deactivate`) **cancela las reservas confirmadas de esa cancha que empiezan después de ahora** (hora del club), en la misma transacción y a nombre de quien la da de baja. Las que ya empezaron quedan como estaban. Con el PR #28, además **da de baja los turnos fijos de la cancha**, incluidos los de actividades. Reactivar la cancha no recupera ni las reservas ni los turnos.
@@ -628,7 +638,6 @@ Verificado por ausencia en `develop`. La columna de entregas refiere a [app_flow
 | Datos de contacto del club en `GET /api/clubs/me` | El canal de contacto de Recuperar contraseña (E11) |
 | Asignar grupo en el alta y en la edición de forma pareja: `POST /api/members` acepta `familyGroupId` y `PATCH` no | Nada hoy: el grupo se arma desde las cuotas del socio (E6.5) |
 | Dar de baja solo la cuenta de un socio, sin darlo de baja a él | Nada hoy: la cuenta sigue al socio (§5) |
-| Reservas propias y cambio de contraseña de un `MEMBER` ([PR #37](https://github.com/lazzariniingenieria/club-management-api/pull/37), abierto) | Las reservas y el cambio de contraseña del socio (E12+) |
 | Los datos del socio para el propio socio (nombre, grupo familiar): `/api/me` solo tiene `/payments`, y `GET /api/clubs/me` es solo de admins | El encabezado con el nombre y el grupo familiar en la superficie del socio; el nombre del club |
 | `POST /api/auth/logout` con revocación | Nada: el logout es local, y el refresh descartado vence solo |
 | Listado de clubes y nombre real configurado | Selector de club. `GET /api/clubs/me` ya da el club del token, con un nombre provisorio |

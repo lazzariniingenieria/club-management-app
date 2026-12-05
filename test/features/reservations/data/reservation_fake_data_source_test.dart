@@ -54,4 +54,73 @@ void main() {
 
     expect(await source.fetchReservations(tomorrow), isEmpty);
   });
+
+  group('requests waiting for approval', () {
+    final inThreeDays = DateTime(2026, 11, 12);
+    const pendingId = ReservationFakeDataSource.seededPendingId;
+
+    test('are listed apart from the confirmed reservations', () async {
+      final pending = await source.fetchPendingReservations();
+
+      expect(
+        [for (final reservation in pending) reservation.id],
+        [pendingId, ReservationFakeDataSource.seededOverduePendingId],
+      );
+      expect(await source.fetchReservations(inThreeDays), isEmpty);
+    });
+
+    test('approving moves the request to the agenda', () async {
+      await source.approveReservation(pendingId);
+
+      expect(
+        [for (final each in await source.fetchPendingReservations()) each.id],
+        isNot(contains(pendingId)),
+      );
+      expect(
+        [
+          for (final each in await source.fetchReservations(inThreeDays))
+            each.id
+        ],
+        contains(pendingId),
+      );
+    });
+
+    test('approving a request over a taken slot is a conflict', () async {
+      await source.createReservation(
+        ReservationDraft(
+          courtId: 1,
+          memberId: 3,
+          date: inThreeDays,
+          startTime: const ClockTime(10, 30),
+          endTime: const ClockTime(11, 30),
+        ),
+      );
+
+      await expectLater(
+        source.approveReservation(pendingId),
+        throwsA(isA<ConflictException>()),
+      );
+      expect(await source.fetchPendingReservations(), hasLength(2));
+    });
+
+    test('rejecting drops the request without touching the agenda', () async {
+      await source.rejectReservation(pendingId);
+
+      expect(await source.fetchPendingReservations(), hasLength(1));
+      expect(await source.fetchReservations(inThreeDays), isEmpty);
+    });
+
+    test('answering a request twice is not found', () async {
+      await source.rejectReservation(pendingId);
+
+      await expectLater(
+        source.rejectReservation(pendingId),
+        throwsA(isA<NotFoundException>()),
+      );
+      await expectLater(
+        source.approveReservation(pendingId),
+        throwsA(isA<NotFoundException>()),
+      );
+    });
+  });
 }
