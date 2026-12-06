@@ -613,7 +613,7 @@ La columna **Falta backend** dice si la entrega necesita algo que la API todaví
 | E11 | Recuperar contraseña (informativa) | No bloquea | ✅ Entregada (PR #14). No hay pantalla de primer ingreso (§3.1) |
 | E12a | Cuenta del socio para la app: el admin la crea y le restablece la contraseña desde la ficha del socio | No bloquea: usa el PR #33 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #29) |
 | E12b | Admin ↔ socio: la baja de un admin vinculado lo deja como socio, y el superAdmin hace administrador a un socio | No bloquea: usa el PR #35 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #30) |
-| E12c | Superficie del socio: shell de cuatro tabs, estado de cuota e historial propios | Usa el PR #34 de la API (en `develop`) y el **PR #38** (`unpaidPeriods`, abierto): mergear el #38 antes | 🚧 En revisión |
+| E12c | Superficie del socio: shell de cuatro tabs, estado de cuota e historial propios | Usa los PR #34 y #38 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #31) |
 | E12d | Solicitudes de reserva de los socios: el admin las aprueba o las rechaza | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | 🚧 En revisión |
 | E12e | Reservas propias y cambio de contraseña del socio | No bloquea: el PR #37 de la API ya está en `develop`. Va después de E12d | — |
 
