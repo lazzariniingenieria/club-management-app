@@ -1071,7 +1071,7 @@ class AppStrings {
   static const String memberProfileSignsIn =
       'Ingresás con tu DNI y tu contraseña.';
   static const String memberProfilePasswordHelp =
-      'Si querés cambiar tu contraseña, pedila en la administración del club.';
+      'Si te la olvidás, pedí una nueva en la administración del club.';
   static const String ownFeeUpToDate = 'Cuota al día';
   static const String ownFeeNoPaymentsYet = 'Todavía no tenés pagos registrados';
   static const String ownFeeHowToPay =

@@ -174,7 +174,7 @@ Tres bloques, de arriba abajo:
 | **Club** | Nombre del club y **cuota mensual de referencia** (`monthlyFeeAmount`), o "Sin cargar". El ADMIN y el SUPER_ADMIN la editan desde un lápiz que abre una hoja con el mismo campo de importe que Registrar pago; vacío la borra |
 | **Sesión y seguridad** | *Administradores* (solo `canManageAdmins`), *Cerrar sesión* y debajo el link *Cambiar contraseña*, centrado y del mismo ancho, sin ícono: una acción que se usa poco no compite con lo importante (revisión en el celular, 2026-10-31) |
 
-**Cambiar contraseña** pide solo la nueva (de 8 caracteres a 72 bytes —las letras con tilde y la ñ cuentan como dos—, con mostrar/ocultar): decisión de producto, tiene que ser simple. Al guardarla, la API revoca todas las sesiones de la cuenta, así que la app lo avisa antes ("Al cambiarla se cierran tus sesiones abiertas…") y después muestra "Contraseña cambiada. Ingresá de nuevo con la contraseña nueva." y cierra la sesión. Funciona igual para el ADMIN y el SUPER_ADMIN.
+**Cambiar contraseña** pide solo la nueva (de 8 caracteres a 72 bytes —las letras con tilde y la ñ cuentan como dos—, con mostrar/ocultar): decisión de producto, tiene que ser simple. Al guardarla, la API revoca todas las sesiones de la cuenta, así que la app lo avisa antes ("Al cambiarla se cierran tus sesiones abiertas…") y después muestra "Contraseña cambiada. Ingresá de nuevo con la contraseña nueva." y cierra la sesión. Funciona igual para el ADMIN, el SUPER_ADMIN y, desde E12e, el socio (§3.3): el link es el mismo widget, `ChangeOwnPasswordLink`.
 
 Si el club no carga, el bloque Club muestra el aviso con *Reintentar* y el resto del Perfil sigue usable: cerrar sesión nunca depende de la red.
 
@@ -187,7 +187,7 @@ Cuatro tabs con ícono y etiqueta (decisión del 2026-12-01). Desde E12c existe 
 | Inicio | `/home` | Estado de cuota (toca y lleva a *Cuotas*) · acceso rápido a reservar y próximo turno, cuando estén las reservas propias |
 | Reservas | `/reservations` | Mis reservas · elegir cancha → horario → confirmar · detalle |
 | Cuotas | `/payments` | Estado de cuota + historial · detalle de pago (E12c) |
-| Perfil | `/profile` | Cerrar sesión (E12c) · cambiar contraseña, mi perfil y grupo familiar cuando la API los exponga al socio |
+| Perfil | `/profile` | Cerrar sesión (E12c) y debajo *Cambiar contraseña* (E12e), igual que en el Perfil del admin (§3.2.3); la card de la cuenta dice que, si se la olvida, pida una nueva en la administración · mi perfil y grupo familiar cuando la API los exponga al socio |
 
 ---
 
@@ -709,7 +709,7 @@ La primera escritura que mueve plata. Las pantallas y sus decisiones están en �
 Las pantallas están en §3.2.3.
 
 - **Feature `club`**: `GET` y `PATCH /api/clubs/me`. La cuota viaja en pesos y se modela en centavos, igual que los pagos, con la misma conversión (`core/network/money_json.dart`). Es el único lector de `/clubs/me`: las cuotas del socio toman la cuota de referencia de `ClubRepository` en `LoadMemberLedgerUseCase`, y si esa lectura falla el importe arranca vacío.
-- **Cambio de contraseña propio** sobre `PATCH /api/auth/me/password` (`ChangeOwnPasswordUseCase`), para ADMIN y SUPER_ADMIN, sin pedir la actual. `PATCH /api/admins/{id}/password` queda solo para el reset de otro admin (E8). `UserRole.canChangeOwnPassword` y `canEditClubFee` habilitan las dos acciones para los dos roles del admin. Un solo lugar cada una, como `canManageAdmins`.
+- **Cambio de contraseña propio** sobre `PATCH /api/auth/me/password` (`ChangeOwnPasswordUseCase`), para ADMIN y SUPER_ADMIN, sin pedir la actual. `PATCH /api/admins/{id}/password` queda solo para el reset de otro admin (E8). `UserRole.canEditClubFee` habilita la cuota para los dos roles del admin, en un solo lugar, como `canManageAdmins`. El cambio de contraseña lo tenía `canChangeOwnPassword`; desde E12e vale para todos los roles y el permiso ya no existe (§3.3).
 - El socio vinculado se lee con `GET /api/members/{id}` por `memberId`, sin bajar el padrón ni la mora del club. Si esa lectura falla, *Tu cuenta* lo omite y el resto del Perfil sigue usable.
 
 **Terminado cuando**: el ADMIN y el SUPER_ADMIN cambian su contraseña y vuelven al login; los dos editan y borran la cuota y la ve precargada al registrar un pago; un fallo del club no impide cerrar sesión; hay tests del mapeo de la cuota, de las reglas de contraseña y del Perfil por rol.
