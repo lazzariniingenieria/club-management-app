@@ -93,6 +93,12 @@ import '../../features/member_payments/data/repositories/own_payments_repository
 import '../../features/member_payments/domain/repositories/own_payments_repository.dart';
 import '../../features/member_payments/domain/usecases/load_own_payments_use_case.dart';
 import '../../features/member_payments/presentation/cubit/own_payments_cubit.dart';
+import '../../features/member_reservations/data/datasources/own_reservations_fake_data_source.dart';
+import '../../features/member_reservations/data/datasources/own_reservations_remote_data_source.dart';
+import '../../features/member_reservations/data/repositories/own_reservations_repository_impl.dart';
+import '../../features/member_reservations/domain/repositories/own_reservations_repository.dart';
+import '../../features/member_reservations/domain/usecases/load_own_reservations_use_case.dart';
+import '../../features/member_reservations/presentation/cubit/own_reservations_cubit.dart';
 import '../../features/members/data/datasources/member_fake_data_source.dart';
 import '../../features/members/data/datasources/member_remote_data_source.dart';
 import '../../features/members/data/repositories/member_repository_impl.dart';
@@ -178,6 +184,7 @@ Future<void> init() async {
   _registerAdmins();
   _registerMemberAccounts();
   _registerOwnPayments();
+  _registerOwnReservations();
   _registerCourts();
   _registerCourtBlocks();
   _registerReservations();
@@ -449,6 +456,21 @@ void _registerOwnPayments() {
   );
   sl.registerLazySingleton(() => LoadOwnPaymentsUseCase(sl()));
   sl.registerFactory(() => OwnPaymentsCubit(loadOwnPayments: sl()));
+}
+
+void _registerOwnReservations() {
+  sl.registerLazySingleton<OwnReservationsRemoteDataSource>(
+    () => AppEnvironment.usesFakeDataSources
+        ? OwnReservationsFakeDataSource(currentMemberId: _signedInMemberId)
+        : OwnReservationsRemoteDataSourceImpl(sl(), sl()),
+  );
+  sl.registerLazySingleton<OwnReservationsRepository>(
+    () => OwnReservationsRepositoryImpl(remoteDataSource: sl(), logger: sl()),
+  );
+  sl.registerLazySingleton(() => LoadOwnReservationsUseCase(sl()));
+  sl.registerFactory(
+    () => OwnReservationsCubit(loadClub: sl(), loadOwnReservations: sl()),
+  );
 }
 
 int? _signedInMemberId() {

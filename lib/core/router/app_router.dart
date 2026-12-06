@@ -25,9 +25,9 @@ import '../../features/family_groups/presentation/screens/family_group_screen.da
 import '../../features/family_groups/presentation/screens/family_group_start_screen.dart';
 import '../../features/member/presentation/screens/member_home_screen.dart';
 import '../../features/member/presentation/screens/member_profile_screen.dart';
-import '../../features/member/presentation/screens/member_reservations_screen.dart';
 import '../../features/member/presentation/widgets/member_shell.dart';
 import '../../features/member_payments/presentation/screens/member_payments_screen.dart';
+import '../../features/member_reservations/presentation/screens/member_reservations_screen.dart';
 import '../../features/members/domain/entities/member.dart';
 import '../../features/members/domain/entities/member_collection_filter.dart';
 import '../../features/members/presentation/screens/member_form_screen.dart';
