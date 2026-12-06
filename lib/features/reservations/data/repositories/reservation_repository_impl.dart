@@ -41,6 +41,14 @@ class ReservationRepositoryImpl implements ReservationRepository {
   }
 
   @override
+  Future<Either<Failure, List<Reservation>>> loadPendingReservations() {
+    return _guard(
+      'loadPendingReservations',
+      remoteDataSource.fetchPendingReservations,
+    );
+  }
+
+  @override
   Future<Either<Failure, List<Reservation>>> loadAffectedByBlock(
     int courtId,
     CourtBlockDraft block,
@@ -64,6 +72,22 @@ class ReservationRepositoryImpl implements ReservationRepository {
     return _guardChange(
       'cancelReservation',
       () => remoteDataSource.cancelReservation(reservationId),
+    );
+  }
+
+  @override
+  Future<Either<Failure, void>> approveReservation(int reservationId) {
+    return _guardChange(
+      'approveReservation',
+      () => remoteDataSource.approveReservation(reservationId),
+    );
+  }
+
+  @override
+  Future<Either<Failure, void>> rejectReservation(int reservationId) {
+    return _guardChange(
+      'rejectReservation',
+      () => remoteDataSource.rejectReservation(reservationId),
     );
   }
 
