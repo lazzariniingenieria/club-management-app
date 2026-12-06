@@ -128,10 +128,12 @@ Cortan así todas las sesiones de una cuenta, y además le revocan los refresh t
 | `/api/admins/**`, incluido `PATCH /api/admins/{id}/password` | **solo `SUPER_ADMIN`** |
 | `/api/members/**`, `/api/family-groups/**`, `/api/payments/**`, `/api/courts/**`, `/api/reservations/**`, `/api/recurring-slots/**` | `ADMIN`, `SUPER_ADMIN` |
 | `/api/members/{memberId}/account` y `PATCH …/account/password` (PR #33), dentro de `/api/members/**` | `ADMIN`, `SUPER_ADMIN`: un token `MEMBER` → `403` |
-| `/api/clubs/me` (`GET` y `PATCH`) | `ADMIN`, `SUPER_ADMIN` |
-| `GET /api/me/payments` (PR #34) | `MEMBER`, `ADMIN`, `SUPER_ADMIN` |
+| `PATCH /api/clubs/me` | `ADMIN`, `SUPER_ADMIN` |
+| `GET /api/clubs/me` | `MEMBER`, `ADMIN`, `SUPER_ADMIN` (`MEMBER` desde el PR #37) |
+| `/api/me/**`: `GET /api/me/payments` (PR #34), `/api/me/reservations` y `/api/me/courts/availability` (PR #37) | `MEMBER`, `ADMIN`, `SUPER_ADMIN` |
+| `PATCH /api/auth/me/password` (PR #37) | `MEMBER`, `ADMIN`, `SUPER_ADMIN` |
 
-**Un token con `role = MEMBER` solo entra a `GET /api/me/payments`.** En todo lo demás da `403`.
+**Un token con `role = MEMBER` solo entra a `/api/me/**`, `GET /api/clubs/me` y `PATCH /api/auth/me/password`.** En todo lo demás da `403`.
 
 `401` es sesión ausente, inválida o vencida; `403` es rol insuficiente. Los emite la cadena de filtros de Spring Security, no el handler global, así que **ninguno de los dos trae cuerpo de error**: para esos dos códigos se decide solo por status code.
 
@@ -406,6 +408,23 @@ Una cuenta con `active: false` **no puede loguear**, y el rechazo es indistingui
 **La baja de un admin es inmediata.** `PATCH /api/admins/{id}/deactivate` pone `active = false`, registra `sessions_revoked_at` y revoca sus refresh tokens: su próximo request da `401`, el refresh también, y la sesión se cierra (§3). Reactivar no le devuelve las sesiones cortadas: vuelve a ingresar.
 
 **Con el PR #35, la baja de un admin vinculado a un socio no lo deja sin cuenta**: la cuenta pasa a `role = MEMBER` y sigue activa (inactiva si el socio está dado de baja), con la misma contraseña, y sus sesiones se cortan igual. Sale de `GET /api/admins`, `GET /api/admins/{id}` da `404`, y `GET /api/members/{memberId}/account` la devuelve como cuenta de socio. Se vuelve a hacer admin con `POST /api/admins/promote`. Un admin sin socio vinculado se da de baja como siempre.
+
+### `GET /api/me/reservations` — las reservas propias del socio
+
+PR #37, en `develop` y todavía no en `main`. Las reservas del socio del token **desde hoy** (hora del club), de **cualquier estado** y cualquier origen, por fecha y hora de inicio:
+
+```json
+[ { "id": 20, "courtId": 3, "courtName": "Cancha de Pádel 1", "source": "MEMBER",
+    "date": "2026-12-09", "startTime": "18:00:00", "endTime": "19:00:00", "status": "PENDING" } ]
+```
+
+| Campo | Tipo | Notas |
+| :--- | :--- | :--- |
+| `courtName` | string | Viene en la respuesta: el socio no puede leer `/api/courts` |
+| `source` | string | `MEMBER` (la pidió él o se la cargó un admin) o `RECURRING` (una fecha de su turno fijo) |
+| `status` | string | `PENDING`, `CONFIRMED`, `REJECTED` o `CANCELLED`. **La app trata un estado desconocido como contrato roto** (error del servidor), porque mostrarlo mal es peor que no mostrarlo |
+
+Una `PENDING` cuya hora ya pasó **sigue viniendo como `PENDING`**: la API no la vence sola. La app la muestra como "Sin respuesta". Club sin `courtsEnabled` → `400`; la app lee `courtsEnabled` de `GET /api/clubs/me` antes y no llega a pedirlas. Una cuenta sin socio vinculado → `404`.
 
 ### Club — `/api/clubs/me`
 

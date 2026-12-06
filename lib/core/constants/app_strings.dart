@@ -1064,9 +1064,24 @@ class AppStrings {
   static const String memberHomeTitle = 'Inicio';
   static const String memberHomeFeeSection = 'Tu cuota';
   static const String memberPaymentsTitle = 'Mis cuotas';
-  static const String memberReservationsTitle = 'Reservas';
-  static const String memberReservationsComingSoon =
-      'Pronto vas a poder reservar canchas desde acá. Por ahora, pedí tu turno en la administración del club.';
+  static const String memberReservationsTitle = 'Mis reservas';
+  static const String ownReservationsEmpty =
+      'Todavía no tenés reservas. Por ahora, pedí tu turno en la administración del club.';
+  static const String ownReservationsWithoutCourts =
+      'Tu club no ofrece reservas de canchas desde la app.';
+  static const String ownReservationPending = 'Pendiente';
+  static const String ownReservationConfirmed = 'Confirmada';
+  static const String ownReservationRejected = 'Rechazada';
+  static const String ownReservationCancelled = 'Cancelada';
+  static const String ownReservationUnanswered = 'Sin respuesta';
+  static const String ownReservationRecurring = 'Turno fijo';
+  static const String ownReservationsOfflineTitle = 'Sin conexión';
+  static const String ownReservationsOfflineMessage =
+      'No pudimos cargar tus reservas. Revisá la conexión y probá de nuevo.';
+  static const String ownReservationsServerErrorTitle =
+      'No pudimos cargar tus reservas';
+  static const String ownReservationsServerErrorMessage =
+      'El sistema del club tuvo un problema. No es tu conexión: probá de nuevo en unos minutos.';
   static const String memberProfileTitle = 'Perfil';
   static const String memberProfileSignsIn =
       'Ingresás con tu DNI y tu contraseña.';

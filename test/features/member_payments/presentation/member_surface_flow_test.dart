@@ -7,6 +7,7 @@ import 'package:club_management_app/features/auth/domain/entities/user.dart';
 import 'package:club_management_app/features/member_payments/data/datasources/own_payments_remote_data_source.dart';
 import 'package:club_management_app/features/member_payments/data/models/own_payments_model.dart';
 import 'package:club_management_app/features/member_payments/domain/entities/own_payment.dart';
+import 'package:club_management_app/features/member_reservations/data/datasources/own_reservations_fake_data_source.dart';
 import 'package:club_management_app/features/payments/domain/entities/billing_month.dart';
 import 'package:club_management_app/features/payments/domain/entities/payment_method.dart';
 import 'package:club_management_app/shared/formatters/display_formats.dart';
@@ -159,12 +160,21 @@ void main() {
     expect(find.text(AppStrings.ownFeeUpToDate), findsOneWidget);
   });
 
-  testWidgets('reservations are coming soon', (tester) async {
+  testWidgets('the reservations tab lists the own ones with their status', (
+    tester,
+  ) async {
     await openMemberApp(tester, ScriptedOwnPaymentsSource(overdue()));
 
     await tapTab(tester, AppStrings.memberTabReservations);
 
-    expect(find.text(AppStrings.memberReservationsComingSoon), findsOneWidget);
+    expect(find.text(AppStrings.memberReservationsTitle), findsOneWidget);
+    expect(
+      find.text(OwnReservationsFakeDataSource.tennisCourt),
+      findsOneWidget,
+    );
+    expect(find.text(AppStrings.ownReservationConfirmed), findsOneWidget);
+    expect(find.text(AppStrings.ownReservationRejected), findsOneWidget);
+    expect(find.text(AppStrings.ownReservationPending), findsOneWidget);
   });
 
   testWidgets('signing out from the profile returns to the login screen', (
