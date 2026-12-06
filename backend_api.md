@@ -124,7 +124,6 @@ Cortan así todas las sesiones de una cuenta, y además le revocan los refresh t
 | Ruta | Quién entra |
 | :--- | :--- |
 | `/api/auth/login`, `/api/auth/refresh` | público |
-| `PATCH /api/auth/me/password` | `ADMIN`, `SUPER_ADMIN` |
 | `/api/admins/**`, incluido `PATCH /api/admins/{id}/password` | **solo `SUPER_ADMIN`** |
 | `/api/members/**`, `/api/family-groups/**`, `/api/payments/**`, `/api/courts/**`, `/api/reservations/**`, `/api/recurring-slots/**` | `ADMIN`, `SUPER_ADMIN` |
 | `/api/members/{memberId}/account` y `PATCH …/account/password` (PR #33), dentro de `/api/members/**` | `ADMIN`, `SUPER_ADMIN`: un token `MEMBER` → `403` |
