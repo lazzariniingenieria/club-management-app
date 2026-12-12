@@ -3,6 +3,7 @@ abstract final class ApiConstants {
   static const String refresh = '/auth/refresh';
   static const String ownPassword = '/auth/me/password';
   static const String ownPayments = '/me/payments';
+  static const String ownReservations = '/me/reservations';
 
   static const String members = '/members';
   static const String payments = '/payments';
