@@ -33,6 +33,7 @@ import 'package:club_management_app/features/reservations/data/datasources/reser
 import 'package:club_management_app/features/reservations/data/datasources/reservation_remote_data_source.dart';
 import 'package:club_management_app/main.dart';
 import 'package:flutter/material.dart';
+import 'package:club_management_app/features/member_profile/data/datasources/own_profile_remote_data_source.dart';
 import 'package:club_management_app/features/member_payments/data/datasources/own_payments_remote_data_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,6 +54,7 @@ Future<InMemorySecureStorage> bootApp(
   ReservationRemoteDataSource? reservationSource,
   RecurringSlotRemoteDataSource? recurringSlotSource,
   MemberAccountRemoteDataSource? memberAccountSource,
+  OwnProfileRemoteDataSource? ownProfileSource,
   OwnPaymentsRemoteDataSource? ownPaymentsSource,
   AppFeatures? features,
 }) async {
@@ -158,6 +160,13 @@ Future<InMemorySecureStorage> bootApp(
           latency: Duration.zero,
         ),
   );
+
+  if (ownProfileSource != null) {
+    di.sl.unregister<OwnProfileRemoteDataSource>();
+    di.sl.registerLazySingleton<OwnProfileRemoteDataSource>(
+      () => ownProfileSource,
+    );
+  }
 
   if (ownPaymentsSource != null) {
     di.sl.unregister<OwnPaymentsRemoteDataSource>();
