@@ -17,6 +17,8 @@ class UpcomingReservation extends Equatable {
   DateTime get endsAt =>
       CourtBlockDraft.at(reservation.date, reservation.endTime);
 
+  bool hasStartedAt(DateTime now) => startsAt.isBefore(now);
+
   @override
   List<Object?> get props => [reservation, court];
 }

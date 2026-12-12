@@ -10,6 +10,8 @@ abstract class ReservationRepository {
 
   Future<Either<Failure, List<Reservation>>> loadReservations(DateTime day);
 
+  Future<Either<Failure, List<Reservation>>> loadPendingReservations();
+
   Future<Either<Failure, List<Reservation>>> loadAffectedByBlock(
     int courtId,
     CourtBlockDraft block,
@@ -18,4 +20,8 @@ abstract class ReservationRepository {
   Future<Either<Failure, void>> createReservation(ReservationDraft draft);
 
   Future<Either<Failure, void>> cancelReservation(int reservationId);
+
+  Future<Either<Failure, void>> approveReservation(int reservationId);
+
+  Future<Either<Failure, void>> rejectReservation(int reservationId);
 }

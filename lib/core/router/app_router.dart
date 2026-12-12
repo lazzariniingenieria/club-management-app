@@ -49,6 +49,7 @@ import '../../features/recurring_slots/presentation/screens/recurring_slots_scre
 import '../../features/reservations/presentation/screens/agenda_screen.dart';
 import '../../features/reservations/presentation/screens/reservation_confirmation_args.dart';
 import '../../features/reservations/presentation/screens/reservation_confirmation_screen.dart';
+import '../../features/reservations/presentation/screens/pending_reservations_screen.dart';
 import '../../features/reservations/presentation/screens/reservation_form_screen.dart';
 import '../config/app_features.dart';
 import 'app_routes.dart';
@@ -289,6 +290,10 @@ class AppRouter {
             ? state.extra as DateTime
             : DateTime.now(),
       ),
+    ),
+    GoRoute(
+      path: AppRoutes.adminReservationRequests,
+      builder: (context, state) => const PendingReservationsScreen(),
     ),
     GoRoute(
       path: AppRoutes.adminReservationConfirmation,
