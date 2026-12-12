@@ -14,11 +14,10 @@ import '../../../../shared/widgets/app_notice.dart';
 import '../../../../shared/widgets/app_snack_bar.dart';
 import '../../../../shared/widgets/logout_button.dart';
 import '../../../../shared/widgets/skeleton_box.dart';
-import '../../../admins/presentation/widgets/new_password_sheet.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../auth/presentation/widgets/change_own_password_link.dart';
 import '../cubit/admin_profile_cubit.dart';
 import '../cubit/admin_profile_state.dart';
 import '../widgets/admin_scaffold.dart';
@@ -300,57 +299,12 @@ class _SecurityActions extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
         ],
         const LogoutButton(),
-        if (user.role.canChangeOwnPassword) const _ChangePasswordLink(),
+        ChangeOwnPasswordLink(
+          onSave: (newPassword) =>
+              context.read<AdminProfileCubit>().changePassword(newPassword),
+        ),
       ],
     );
-  }
-}
-
-class _ChangePasswordLink extends StatelessWidget {
-  const _ChangePasswordLink();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm),
-      child: TextButton(
-        onPressed: () => _changePassword(context),
-        child: const Text(AppStrings.profileChangePassword),
-      ),
-    );
-  }
-
-  Future<void> _changePassword(BuildContext context) async {
-    final cubit = context.read<AdminProfileCubit>();
-    final changed = await NewPasswordSheet.show(
-      context,
-      NewPasswordSheet(
-        title: AppStrings.passwordSheetTitle,
-        notice: AppStrings.passwordChangeNotice,
-        actionLabel: AppStrings.passwordChangeAction,
-        onSave: cubit.changePassword,
-      ),
-    );
-    if (changed && context.mounted) await _signInAgain(context);
-  }
-
-  Future<void> _signInAgain(BuildContext context) async {
-    final authBloc = context.read<AuthBloc>();
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AppStrings.passwordChangedTitle),
-        content: const Text(AppStrings.passwordChangedMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(AppStrings.passwordChangedAction),
-          ),
-        ],
-      ),
-    );
-    authBloc.add(const AuthLogoutRequested());
   }
 }
 
