@@ -1072,6 +1072,16 @@ class AppStrings {
       'Ingresás con tu DNI y tu contraseña.';
   static const String memberProfilePasswordHelp =
       'Si te la olvidás, pedí una nueva en la administración del club.';
+  static const String memberProfileFamilyGroupSection = 'Grupo familiar';
+  static const String memberProfileUnnamedFamilyGroup = 'Tu grupo familiar';
+  static const String memberProfileNoFamilyGroup =
+      'No estás en un grupo familiar. Lo arma la administración del club.';
+  static const String memberProfileAloneInFamilyGroup =
+      'Por ahora sos el único integrante.';
+  static const String memberProfileErrorTitle = 'No pudimos cargar tus datos';
+
+  static String memberProfileDni(String dni) => 'DNI $dni';
+
   static const String ownFeeUpToDate = 'Cuota al día';
   static const String ownFeeNoPaymentsYet = 'Todavía no tenés pagos registrados';
   static const String ownFeeHowToPay =

@@ -187,7 +187,7 @@ Cuatro tabs con ícono y etiqueta (decisión del 2026-12-01). Desde E12c existe 
 | Inicio | `/home` | Estado de cuota (toca y lleva a *Cuotas*) · acceso rápido a reservar y próximo turno, cuando estén las reservas propias |
 | Reservas | `/reservations` | Mis reservas · elegir cancha → horario → confirmar · detalle |
 | Cuotas | `/payments` | Estado de cuota + historial · detalle de pago (E12c) |
-| Perfil | `/profile` | Cerrar sesión (E12c) y debajo *Cambiar contraseña* (E12e), igual que en el Perfil del admin (§3.2.3); la card de la cuenta dice que, si se la olvida, pida una nueva en la administración · mi perfil y grupo familiar cuando la API los exponga al socio |
+| Perfil | `/profile` | Cerrar sesión (E12c) y debajo *Cambiar contraseña* (E12e), igual que en el Perfil del admin (§3.2.3); la card de la cuenta dice que, si se la olvida, pida una nueva en la administración. Arriba, el nombre y el DNI del socio en la card de la cuenta, y debajo su **grupo familiar** con los demás integrantes, o "No estás en un grupo familiar. Lo arma la administración del club." (`GET /api/me`, PR #40 de la API). Si no carga, lo dice con *Reintentar*, y cerrar sesión y cambiar la contraseña siguen a mano |
 
 ---
 

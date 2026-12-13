@@ -88,6 +88,11 @@ import '../../features/member_accounts/domain/usecases/load_member_account_use_c
 import '../../features/member_accounts/domain/usecases/promote_member_to_admin_use_case.dart';
 import '../../features/member_accounts/domain/usecases/reset_member_account_password_use_case.dart';
 import '../../features/member_accounts/presentation/cubit/member_account_cubit.dart';
+import '../../features/member_profile/data/datasources/own_profile_fake_data_source.dart';
+import '../../features/member_profile/data/datasources/own_profile_remote_data_source.dart';
+import '../../features/member_profile/data/repositories/own_profile_repository_impl.dart';
+import '../../features/member_profile/domain/repositories/own_profile_repository.dart';
+import '../../features/member_profile/domain/usecases/load_own_profile_use_case.dart';
 import '../../features/member_payments/data/datasources/own_payments_fake_data_source.dart';
 import '../../features/member_payments/data/datasources/own_payments_remote_data_source.dart';
 import '../../features/member_payments/data/repositories/own_payments_repository_impl.dart';
@@ -178,6 +183,7 @@ Future<void> init() async {
   _registerClub();
   _registerAdmins();
   _registerMemberAccounts();
+  _registerOwnProfile();
   _registerOwnPayments();
   _registerCourts();
   _registerCourtBlocks();
@@ -434,6 +440,22 @@ void _registerMemberAccounts() {
       promoteToAdmin: sl(),
     ),
   );
+}
+
+void _registerOwnProfile() {
+  sl.registerLazySingleton<OwnProfileRemoteDataSource>(
+    () => AppEnvironment.usesFakeDataSources
+        ? OwnProfileFakeDataSource(
+            members: sl(),
+            familyGroups: sl(),
+            currentMemberId: _signedInMemberId,
+          )
+        : OwnProfileRemoteDataSourceImpl(sl(), sl()),
+  );
+  sl.registerLazySingleton<OwnProfileRepository>(
+    () => OwnProfileRepositoryImpl(remoteDataSource: sl(), logger: sl()),
+  );
+  sl.registerLazySingleton(() => LoadOwnProfileUseCase(sl()));
 }
 
 void _registerOwnPayments() {
@@ -711,7 +733,9 @@ void _registerPresentation() {
       changeOwnPassword: sl(),
     ),
   );
-  sl.registerFactory(() => MemberProfileCubit(sl()));
+  sl.registerFactory(
+    () => MemberProfileCubit(loadOwnProfile: sl(), changeOwnPassword: sl()),
+  );
   sl.registerFactory(
     () => MemberRosterCubit(
       loadMembers: sl(),
