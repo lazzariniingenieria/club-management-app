@@ -334,11 +334,11 @@ PR #27, en `develop` y todavía no en `main`. `POST` (`201`), `GET ?date=yyyy-MM
 
 | Endpoint | Qué hace |
 | :--- | :--- |
-| `GET /api/reservations/pending` | Las solicitudes `PENDING` del club, de todas las canchas, por fecha y hora. Mismo `ReservationResponse` que la agenda |
-| `PATCH /api/reservations/{id}/approve` | Pasa a `CONFIRMED`. Vuelve a validar que haya lugar: pisada por otra confirmada o por un bloqueo → **`409`**, y la solicitud sigue `PENDING`. No está `PENDING` → `409` ("Reservation N is not pending", o "was rejected" si ya la rechazaron). Responde `ReservationCreatedResponse` con `memberDaysOverdue`, que la app **no lee** (la mora la calcula con el padrón) |
+| `GET /api/reservations/pending` | Las solicitudes `PENDING` del club **desde hoy** (hora del club), de todas las canchas, por fecha y hora. **Incluye las de hoy cuya hora ya pasó**: la API no las vence solas. Mismo `ReservationResponse` que la agenda |
+| `PATCH /api/reservations/{id}/approve` | Pasa a `CONFIRMED`. Vuelve a validar que haya lugar: pisada por otra confirmada o por un bloqueo → **`409`**, y la solicitud sigue `PENDING`. No está `PENDING` → `409` ("Reservation N is not pending", o "was rejected" si ya la rechazaron). También vuelve a validar que la cancha y el socio sigan activos, que entre en el horario de la cancha y que **no empiece en el pasado**: si no, **`400`**. Responde `ReservationCreatedResponse` con `memberDaysOverdue`, que la app **no lee** (la mora la calcula con el padrón) |
 | `PATCH /api/reservations/{id}/reject` | Pasa a `REJECTED`. No está `PENDING` → `409` |
 
-`GET /api/reservations?date=` sigue trayendo **solo las confirmadas**, así que la agenda no muestra las pendientes. Cancelar una `REJECTED` da `409`.
+`GET /api/reservations?date=` sigue trayendo **solo las confirmadas**, así que la agenda no muestra las pendientes. Cancelar una `REJECTED` da `409`. **Dar de baja una cancha o un socio rechaza sus solicitudes pendientes desde hoy** (PR #39, en `develop`), así que no quedan en la lista esperando un `400`.
 
 **`PATCH /{id}/cancel`** pasa la reserva a `CANCELLED`, con `cancelledAt` y `cancelledByUserId`. Ya cancelada → `409`. Sirve también para **saltear una fecha** de un turno fijo o de una actividad: el turno sigue las demás semanas.
 

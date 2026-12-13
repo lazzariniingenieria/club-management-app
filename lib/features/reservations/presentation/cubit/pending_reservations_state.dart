@@ -2,6 +2,16 @@ import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/upcoming_reservations.dart';
 
+enum RequestDecision {
+  approved,
+  rejected,
+  slotUnavailable,
+  notApprovable,
+  alreadyResolved,
+  offline,
+  failed,
+}
+
 sealed class PendingReservationsState extends Equatable {
   const PendingReservationsState();
 
@@ -19,18 +29,23 @@ class PendingReservationsLoading extends PendingReservationsState {
 
 class PendingReservationsReady extends PendingReservationsState {
   final UpcomingReservations pending;
+  final DateTime now;
 
-  const PendingReservationsReady(this.pending);
+  const PendingReservationsReady(this.pending, this.now);
 
   @override
-  List<Object?> get props => [pending];
+  List<Object?> get props => [pending, now];
 }
 
 class PendingReservationsFailure extends PendingReservationsState {
   final bool isOffline;
+  final bool clubFailed;
 
-  const PendingReservationsFailure({required this.isOffline});
+  const PendingReservationsFailure({
+    required this.isOffline,
+    this.clubFailed = false,
+  });
 
   @override
-  List<Object?> get props => [isOffline];
+  List<Object?> get props => [isOffline, clubFailed];
 }

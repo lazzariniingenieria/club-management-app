@@ -1,7 +1,9 @@
 import 'package:club_management_app/core/constants/app_strings.dart';
 import 'package:club_management_app/core/errors/exceptions.dart';
 import 'package:club_management_app/features/auth/domain/entities/user.dart';
+import 'package:club_management_app/features/courts/domain/entities/clock_time.dart';
 import 'package:club_management_app/features/reservations/data/datasources/reservation_fake_data_source.dart';
+import 'package:club_management_app/features/reservations/data/models/reservation_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,6 +15,26 @@ class _TakenCourt extends ReservationFakeDataSource {
   @override
   Future<void> approveReservation(int reservationId) =>
       Future.error(ConflictException('court already reserved'));
+}
+
+class _StartedRequest extends ReservationFakeDataSource {
+  _StartedRequest() : super(latency: Duration.zero);
+
+  @override
+  Future<List<ReservationModel>> fetchPendingReservations() async {
+    final today = DateTime.now();
+
+    return [
+      ReservationModel(
+        id: ReservationFakeDataSource.seededPendingId,
+        courtId: 1,
+        memberId: ReservationFakeDataSource.seededPendingMemberId,
+        date: DateTime(today.year, today.month, today.day - 1),
+        startTime: const ClockTime(10, 0),
+        endTime: const ClockTime(11, 0),
+      ),
+    ];
+  }
 }
 
 void main() {
@@ -117,8 +139,19 @@ void main() {
     await tester.tap(find.text(AppStrings.reservationApprove).first);
     await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.reservationApproved), findsNothing);
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      find.text(AppStrings.reservationRequestSlotUnavailable),
+      findsOneWidget,
+    );
     expect(find.text(AppStrings.reservationApprove), findsNWidgets(2));
+  });
+
+  testWidgets('a request whose time already started can only be rejected',
+      (tester) async {
+    await openRequests(tester, source: _StartedRequest());
+
+    expect(find.text(AppStrings.reservationRequestStarted), findsOneWidget);
+    expect(find.text(AppStrings.reservationApprove), findsNothing);
+    expect(find.text(AppStrings.reservationReject), findsOneWidget);
   });
 }

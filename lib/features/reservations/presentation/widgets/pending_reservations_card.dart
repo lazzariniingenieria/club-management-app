@@ -20,7 +20,8 @@ class PendingReservationsCard extends StatelessWidget {
     return BlocBuilder<PendingReservationsCubit, PendingReservationsState>(
       builder: (context, state) => switch (state) {
         PendingReservationsHidden() ||
-        PendingReservationsLoading() =>
+        PendingReservationsLoading() ||
+        PendingReservationsFailure(clubFailed: true) =>
           const SizedBox.shrink(),
         PendingReservationsFailure(:final isOffline) => Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xl),

@@ -110,16 +110,16 @@ void main() {
       expect(await source.fetchReservations(inThreeDays), isEmpty);
     });
 
-    test('answering a request twice is not found', () async {
+    test('answering a request twice is a conflict, like the API', () async {
       await source.rejectReservation(pendingId);
 
       await expectLater(
         source.rejectReservation(pendingId),
-        throwsA(isA<NotFoundException>()),
+        throwsA(isA<ConflictException>()),
       );
       await expectLater(
         source.approveReservation(pendingId),
-        throwsA(isA<NotFoundException>()),
+        throwsA(isA<ConflictException>()),
       );
     });
   });

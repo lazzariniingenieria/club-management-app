@@ -40,6 +40,7 @@ UpcomingReservations pendingOf(int count) => UpcomingReservations(
     );
 
 void main() {
+  final now = DateTime(2026, 11, 14, 12);
   late MockPendingReservationsCubit cubit;
   late int reviews;
 
@@ -73,6 +74,16 @@ void main() {
     expect(find.text(title), findsNothing);
   });
 
+  testWidgets('shows nothing when the club does not load', (tester) async {
+    await pumpCard(
+      tester,
+      const PendingReservationsFailure(isOffline: true, clubFailed: true),
+    );
+
+    expect(find.text(title), findsNothing);
+    expect(find.text(AppStrings.reservationRequestsErrorTitle), findsNothing);
+  });
+
   testWidgets('shows nothing while loading', (tester) async {
     await pumpCard(tester, const PendingReservationsLoading());
 
@@ -81,7 +92,7 @@ void main() {
   });
 
   testWidgets('shows nothing when there are no requests', (tester) async {
-    await pumpCard(tester, PendingReservationsReady(pendingOf(0)));
+    await pumpCard(tester, PendingReservationsReady(pendingOf(0), now));
 
     expect(find.text(title), findsNothing);
   });
@@ -100,7 +111,7 @@ void main() {
 
   testWidgets('says how many requests wait, and opens them on tap',
       (tester) async {
-    await pumpCard(tester, PendingReservationsReady(pendingOf(2)));
+    await pumpCard(tester, PendingReservationsReady(pendingOf(2), now));
 
     expect(find.text(title), findsOne);
     expect(find.text(AppStrings.reservationRequestsCount(2)), findsOne);
@@ -109,7 +120,7 @@ void main() {
   });
 
   testWidgets('uses the singular for a single request', (tester) async {
-    await pumpCard(tester, PendingReservationsReady(pendingOf(1)));
+    await pumpCard(tester, PendingReservationsReady(pendingOf(1), now));
 
     expect(find.text('1 solicitud pendiente'), findsOne);
   });

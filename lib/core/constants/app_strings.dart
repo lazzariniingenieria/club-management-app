@@ -79,6 +79,13 @@ class AppStrings {
   static const String reservationReject = 'Rechazar';
   static const String reservationRejectConfirm = 'Rechazar solicitud';
   static const String reservationRejected = 'Solicitud rechazada';
+  static const String reservationRequestStarted = 'El horario ya pasó';
+  static const String reservationRequestSlotUnavailable =
+      'Ese horario ya no está libre o la solicitud ya se resolvió.';
+  static const String reservationRequestNotApprovable =
+      'Esta solicitud ya no se puede aprobar. Rechazala para que el socio tenga respuesta.';
+  static const String reservationRequestAlreadyResolved =
+      'Esta solicitud ya se resolvió.';
 
   static String reservationRequestsCount(int count) =>
       count == 1 ? '1 solicitud pendiente' : '$count solicitudes pendientes';
@@ -87,7 +94,7 @@ class AppStrings {
       '¿Rechazar la solicitud de $name?';
 
   static String reservationRejectMessage(String court, String when) =>
-      '$court, $when. El horario queda libre y el socio ve la solicitud rechazada.';
+      '$court, $when. El socio ve la solicitud rechazada.';
 
   static String reservationApproveSemantics(String hours, String holder) =>
       'Aprobar $hours, $holder';

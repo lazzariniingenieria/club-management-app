@@ -54,6 +54,7 @@ void main() {
       daysOverdue: 0,
     ),
   ];
+  final now = DateTime(2026, 11, 14, 12);
   late MockLoadClubUseCase loadClub;
   late MockLoadPendingReservationsUseCase loadPending;
   late MockApproveReservationUseCase approve;
@@ -105,6 +106,7 @@ void main() {
       rejectReservation: reject,
       watchReservations: watch,
       watchRoster: watchRoster,
+      clock: () => now,
     );
   }
 
@@ -138,6 +140,21 @@ void main() {
     await cubit.close();
   });
 
+  test('reports a club that does not load, instead of saying there are none',
+      () async {
+    when(loadClub.call).thenAnswer((_) async => const Left(NetworkFailure()));
+    final cubit = build();
+
+    await cubit.load();
+
+    expect(
+      cubit.state,
+      const PendingReservationsFailure(isOffline: true, clubFailed: true),
+    );
+    verifyNever(() => loadPending(knownMembers: any(named: 'knownMembers')));
+    await cubit.close();
+  });
+
   test('shows the pending requests', () async {
     clubWithCourts(enabled: true);
     final pending = pendingOf([2, 3], roster: roster);
@@ -146,7 +163,7 @@ void main() {
 
     await cubit.load();
 
-    expect(cubit.state, PendingReservationsReady(pending));
+    expect(cubit.state, PendingReservationsReady(pending, now));
     await cubit.close();
   });
 
@@ -173,7 +190,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     await Future<void>.delayed(Duration.zero);
 
-    expect(cubit.state, PendingReservationsReady(pendingOf([2])));
+    expect(cubit.state, PendingReservationsReady(pendingOf([2]), now));
     await cubit.close();
   });
 
@@ -194,36 +211,73 @@ void main() {
     await cubit.close();
   });
 
-  test('approving returns nothing when it goes through', () async {
+  test('approving says so when it goes through', () async {
     when(() => approve(5)).thenAnswer((_) async => const Right(null));
     final cubit = build();
 
-    expect(await cubit.approve(5), isNull);
+    expect(await cubit.approve(5), RequestDecision.approved);
     await cubit.close();
   });
 
-  test('approving returns the failure when the court was taken', () async {
+  test('approving a slot taken or a request already answered says so',
+      () async {
     when(() => approve(5))
         .thenAnswer((_) async => const Left(ConflictFailure()));
     final cubit = build();
 
-    expect(await cubit.approve(5), isA<ConflictFailure>());
+    expect(await cubit.approve(5), RequestDecision.slotUnavailable);
     await cubit.close();
   });
 
-  test('rejecting returns nothing when it goes through', () async {
+  test('a request the API no longer approves is reloaded to show it started',
+      () async {
+    clubWithCourts(enabled: true);
+    answerWith((_) => pendingOf([5]));
+    when(() => approve(5))
+        .thenAnswer((_) async => const Left(ValidationFailure('started')));
+    final cubit = build();
+
+    expect(await cubit.approve(5), RequestDecision.notApprovable);
+    verify(() => loadPending(knownMembers: any(named: 'knownMembers')))
+        .called(1);
+    expect(cubit.state, PendingReservationsReady(pendingOf([5]), now));
+    await cubit.close();
+  });
+
+  test('approving without connection says so', () async {
+    when(() => approve(5))
+        .thenAnswer((_) async => const Left(NetworkFailure()));
+    final cubit = build();
+
+    expect(await cubit.approve(5), RequestDecision.offline);
+    await cubit.close();
+  });
+
+  test('rejecting says so when it goes through', () async {
     when(() => reject(5)).thenAnswer((_) async => const Right(null));
     final cubit = build();
 
-    expect(await cubit.reject(5), isNull);
+    expect(await cubit.reject(5), RequestDecision.rejected);
     await cubit.close();
   });
 
-  test('rejecting returns the failure when it cannot be done', () async {
-    when(() => reject(5)).thenAnswer((_) async => const Left(NetworkFailure()));
+  test('rejecting a request already answered is not an error', () async {
+    when(() => reject(5))
+        .thenAnswer((_) async => const Left(ConflictFailure()));
     final cubit = build();
 
-    expect(await cubit.reject(5), isA<NetworkFailure>());
+    expect(await cubit.reject(5), RequestDecision.alreadyResolved);
+    await cubit.close();
+  });
+
+  test('rejecting without connection or with a server error says which',
+      () async {
+    when(() => reject(5)).thenAnswer((_) async => const Left(NetworkFailure()));
+    when(() => reject(6)).thenAnswer((_) async => const Left(ServerFailure()));
+    final cubit = build();
+
+    expect(await cubit.reject(5), RequestDecision.offline);
+    expect(await cubit.reject(6), RequestDecision.failed);
     await cubit.close();
   });
 }

@@ -3,8 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/di/injection_container.dart';
-import '../../../../core/errors/failure_messages.dart';
-import '../../../../core/errors/failures.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -52,9 +50,10 @@ class _RequestsContent extends StatelessWidget {
             onAction: context.read<PendingReservationsCubit>().load,
           ),
         PendingReservationsHidden() => const _NoRequests(),
-        PendingReservationsReady(:final pending) => pending.items.isEmpty
-            ? const _NoRequests()
-            : _RequestsList(pending: pending),
+        PendingReservationsReady(:final pending, :final now) =>
+          pending.items.isEmpty
+              ? const _NoRequests()
+              : _RequestsList(pending: pending, now: now),
       },
     );
   }
@@ -95,8 +94,9 @@ class _NoRequests extends StatelessWidget {
 
 class _RequestsList extends StatelessWidget {
   final UpcomingReservations pending;
+  final DateTime now;
 
-  const _RequestsList({required this.pending});
+  const _RequestsList({required this.pending, required this.now});
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +111,7 @@ class _RequestsList extends StatelessWidget {
           key: ValueKey(pending.items[index].reservation.id),
           item: pending.items[index],
           pending: pending,
+          hasStarted: pending.items[index].hasStartedAt(now),
         ),
       ),
     );
@@ -120,8 +121,14 @@ class _RequestsList extends StatelessWidget {
 class _RequestTile extends StatefulWidget {
   final UpcomingReservation item;
   final UpcomingReservations pending;
+  final bool hasStarted;
 
-  const _RequestTile({super.key, required this.item, required this.pending});
+  const _RequestTile({
+    super.key,
+    required this.item,
+    required this.pending,
+    required this.hasStarted,
+  });
 
   @override
   State<_RequestTile> createState() => _RequestTileState();
@@ -139,10 +146,8 @@ class _RequestTileState extends State<_RequestTile> {
 
   String get _when => ReservationFormats.dayAndHours(_item.reservation);
 
-  Future<void> _approve() => _run(
-        (cubit) => cubit.approve(_item.reservation.id),
-        done: AppStrings.reservationApproved,
-      );
+  Future<void> _approve() =>
+      _run((cubit) => cubit.approve(_item.reservation.id));
 
   Future<void> _reject() async {
     final confirmed = await ConfirmationDialog.show(
@@ -157,28 +162,45 @@ class _RequestTileState extends State<_RequestTile> {
     );
     if (!confirmed || !mounted) return;
 
-    await _run(
-      (cubit) => cubit.reject(_item.reservation.id),
-      done: AppStrings.reservationRejected,
-    );
+    await _run((cubit) => cubit.reject(_item.reservation.id));
   }
 
   Future<void> _run(
-    Future<Failure?> Function(PendingReservationsCubit cubit) action, {
-    required String done,
-  }) async {
+    Future<RequestDecision> Function(PendingReservationsCubit cubit) action,
+  ) async {
     final cubit = context.read<PendingReservationsCubit>();
     setState(() => _isBusy = true);
-    final failure = await action(cubit);
+    final decision = await action(cubit);
     if (!mounted) return;
 
     setState(() => _isBusy = false);
     showAppSnackBar(
       context,
-      failure?.userMessage ?? done,
-      isError: failure != null,
+      _messageOf(decision),
+      isError: _isError(decision),
     );
   }
+
+  static String _messageOf(RequestDecision decision) => switch (decision) {
+        RequestDecision.approved => AppStrings.reservationApproved,
+        RequestDecision.rejected => AppStrings.reservationRejected,
+        RequestDecision.slotUnavailable =>
+          AppStrings.reservationRequestSlotUnavailable,
+        RequestDecision.notApprovable =>
+          AppStrings.reservationRequestNotApprovable,
+        RequestDecision.alreadyResolved =>
+          AppStrings.reservationRequestAlreadyResolved,
+        RequestDecision.offline => AppStrings.networkErrorMessage,
+        RequestDecision.failed => AppStrings.serverErrorMessage,
+      };
+
+  static bool _isError(RequestDecision decision) => switch (decision) {
+        RequestDecision.approved ||
+        RequestDecision.rejected ||
+        RequestDecision.alreadyResolved =>
+          false,
+        _ => true,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -215,6 +237,13 @@ class _RequestTileState extends State<_RequestTile> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                if (widget.hasStarted)
+                  Expanded(
+                    child: Text(
+                      AppStrings.reservationRequestStarted,
+                      style: AppTextStyles.bodyMedium,
+                    ),
+                  ),
                 Semantics(
                   button: true,
                   excludeSemantics: true,
@@ -225,17 +254,20 @@ class _RequestTileState extends State<_RequestTile> {
                     child: const Text(AppStrings.reservationReject),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Semantics(
-                  button: true,
-                  excludeSemantics: true,
-                  label: AppStrings.reservationApproveSemantics(hours, _holder),
-                  onTap: _isBusy ? null : _approve,
-                  child: FilledButton(
-                    onPressed: _isBusy ? null : _approve,
-                    child: const Text(AppStrings.reservationApprove),
+                if (!widget.hasStarted) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Semantics(
+                    button: true,
+                    excludeSemantics: true,
+                    label:
+                        AppStrings.reservationApproveSemantics(hours, _holder),
+                    onTap: _isBusy ? null : _approve,
+                    child: FilledButton(
+                      onPressed: _isBusy ? null : _approve,
+                      child: const Text(AppStrings.reservationApprove),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ],

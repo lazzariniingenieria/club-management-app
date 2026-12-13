@@ -102,7 +102,7 @@ class ReservationFakeDataSource implements ReservationRemoteDataSource {
   Future<void> approveReservation(int reservationId) async {
     await Future<void>.delayed(latency);
     final index = _pending.indexWhere((each) => each.id == reservationId);
-    if (index < 0) throw NotFoundException('Reservation is not pending');
+    if (index < 0) throw ConflictException('Reservation is not pending');
 
     final reservation = _pending[index];
     final taken = _reservations.any(
@@ -121,7 +121,7 @@ class ReservationFakeDataSource implements ReservationRemoteDataSource {
   Future<void> rejectReservation(int reservationId) async {
     await Future<void>.delayed(latency);
     final index = _pending.indexWhere((each) => each.id == reservationId);
-    if (index < 0) throw NotFoundException('Reservation is not pending');
+    if (index < 0) throw ConflictException('Reservation is not pending');
 
     _pending.removeAt(index);
   }
