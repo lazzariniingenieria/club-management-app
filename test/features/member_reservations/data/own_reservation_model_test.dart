@@ -22,7 +22,7 @@ void main() {
   test('parses an own reservation', () {
     expect(
       OwnReservationModel.fromJson(json()),
-      OwnReservation(
+      OwnReservationModel(
         id: 20,
         courtId: 3,
         courtName: 'Cancha de Pádel 1',

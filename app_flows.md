@@ -887,6 +887,8 @@ Se entrega en PRs chicos, cada uno usable solo. Consume `/api/me/reservations` (
 - Skeleton, sin conexión y error del servidor con *Reintentar*, y deslizar para refrescar.
 - Fake con tres reservas relativas al reloj (confirmada mañana en la *Cancha de Tenis 1*, rechazada y pendiente), independiente del fake de la agenda del admin.
 
+**Terminado cuando**: el socio abre *Reservas* y ve las suyas desde hoy con su estado, y una pendiente que ya pasó dice *Sin respuesta*; un club sin canchas lo dice sin pedirlas; sin reservas, sin conexión y con error del servidor muestran su estado, los dos últimos con *Reintentar*; hay tests del mapeo, del origen de datos, del Cubit, de la tarjeta, de los cuatro estados de la pantalla y del tab en la superficie del socio.
+
 ---
 
 ## 9. Necesidades del backend
