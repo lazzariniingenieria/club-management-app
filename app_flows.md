@@ -181,12 +181,12 @@ Si el club no carga, el bloque Club muestra el aviso con *Reintentar* y el resto
 
 ### 3.3 Shell del Socio
 
-Cuatro tabs con ícono y etiqueta (decisión del 2026-12-01). Desde E12c existe el shell con *Inicio*, *Cuotas* y *Perfil* funcionando y *Reservas* en "Próximamente" hasta que la API tenga las reservas propias ([backend_api.md](backend_api.md) §10):
+Cuatro tabs con ícono y etiqueta (decisión del 2026-12-01). Desde E12c existe el shell con *Inicio*, *Cuotas* y *Perfil* funcionando. Desde E12e, *Reservas* muestra *Mis reservas* ([backend_api.md](backend_api.md) §5); pedir y cancelar llegan en las entregas siguientes:
 
 | Tab | Ruta | Pantallas |
 | :--- | :--- | :--- |
 | Inicio | `/home` | Estado de cuota (toca y lleva a *Cuotas*) · acceso rápido a reservar y próximo turno, cuando estén las reservas propias |
-| Reservas | `/reservations` | Mis reservas · elegir cancha → horario → confirmar · detalle |
+| Reservas | `/reservations` | Mis reservas (E12e) · elegir cancha → horario → confirmar · cancelar |
 | Cuotas | `/payments` | Estado de cuota + historial · detalle de pago (E12c) |
 | Perfil | `/profile` | Cerrar sesión (E12c) · cambiar contraseña, mi perfil y grupo familiar cuando la API los exponga al socio |
 
@@ -891,6 +891,21 @@ Las reservas que pide un socio nacen **pendientes** y las resuelve un administra
 **Terminado cuando**: un admin ve en el Inicio cuántas solicitudes esperan, las abre, aprueba una y la ve en la agenda, rechaza otra con confirmación, y ve el estado vacío al resolver la última; una solicitud que ya empezó solo se puede rechazar; un `409` se explica con su propio texto; un club sin canchas no ve nada de esto; hay tests del caso de uso, del Cubit, de la card, del origen de datos (ruta y método) y del flujo.
 
 El orden E4 → E5 → E6 → E10 es intencional: listado antes de escrituras, y el reporte al final porque lista los pagos que E6 registra y depende de un filtro que el backend todavía no tiene.
+
+### E12e — Reservas propias del socio
+
+Se entrega en PRs chicos, cada uno usable solo. Consume `/api/me/reservations` (PR #37 de la API, [backend_api.md](backend_api.md) §5).
+
+**Mis reservas** (primer PR, solo lectura):
+
+- El tab *Reservas* deja de decir "Próximamente" y lista las reservas del socio **desde hoy**, de cualquier estado, por fecha y hora: cancha, día y horario, y un estado: *Pendiente*, *Confirmada*, *Rechazada* o *Cancelada*. Las fechas de un turno fijo dicen *Turno fijo*.
+- **Una pendiente cuya hora ya pasó dice *Sin respuesta***: la API no la vence sola, y "pendiente" para un turno que ya pasó confunde. Lo calcula la app con la hora en que cargó la lista.
+- Si el club no tiene `courtsEnabled` (leído de `GET /api/clubs/me`), el tab lo dice en una línea y no pide las reservas. El tab sigue estando: la barra del socio tiene cuatro tabs fijos (§3.3).
+- Sin reservas: "Todavía no tenés reservas. Por ahora, pedí tu turno en la administración del club." hasta que llegue *pedir una reserva*.
+- Skeleton, sin conexión y error del servidor con *Reintentar*, y deslizar para refrescar.
+- Fake con tres reservas relativas al reloj (confirmada mañana en la *Cancha de Tenis 1*, rechazada y pendiente), independiente del fake de la agenda del admin.
+
+**Terminado cuando**: el socio abre *Reservas* y ve las suyas desde hoy con su estado, y una pendiente que ya pasó dice *Sin respuesta*; un club sin canchas lo dice sin pedirlas; sin reservas, sin conexión y con error del servidor muestran su estado, los dos últimos con *Reintentar*; hay tests del mapeo, del origen de datos, del Cubit, de la tarjeta, de los cuatro estados de la pantalla y del tab en la superficie del socio.
 
 ---
 

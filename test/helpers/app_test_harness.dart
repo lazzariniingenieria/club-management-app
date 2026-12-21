@@ -34,6 +34,8 @@ import 'package:club_management_app/features/reservations/data/datasources/reser
 import 'package:club_management_app/main.dart';
 import 'package:flutter/material.dart';
 import 'package:club_management_app/features/member_payments/data/datasources/own_payments_remote_data_source.dart';
+import 'package:club_management_app/features/member_reservations/data/datasources/own_reservations_fake_data_source.dart';
+import 'package:club_management_app/features/member_reservations/data/datasources/own_reservations_remote_data_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'in_memory_secure_storage.dart';
@@ -54,6 +56,7 @@ Future<InMemorySecureStorage> bootApp(
   RecurringSlotRemoteDataSource? recurringSlotSource,
   MemberAccountRemoteDataSource? memberAccountSource,
   OwnPaymentsRemoteDataSource? ownPaymentsSource,
+  OwnReservationsRemoteDataSource? ownReservationsSource,
   AppFeatures? features,
 }) async {
   final storage = InMemorySecureStorage();
@@ -165,6 +168,16 @@ Future<InMemorySecureStorage> bootApp(
       () => ownPaymentsSource,
     );
   }
+
+  di.sl.unregister<OwnReservationsRemoteDataSource>();
+  di.sl.registerLazySingleton<OwnReservationsRemoteDataSource>(
+    () =>
+        ownReservationsSource ??
+        OwnReservationsFakeDataSource(
+          currentMemberId: () => signedInAs == UserRole.member ? 2 : null,
+          latency: Duration.zero,
+        ),
+  );
 
   di.sl.unregister<MemberRosterCubit>();
   di.sl.registerFactory(
