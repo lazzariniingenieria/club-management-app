@@ -6,7 +6,7 @@ Fuente de verdad única de lo que la API expone. Ante una duda sobre endpoints, 
 
 **Canchas** (`/api/courts` y `courtsEnabled` en `/api/clubs/me`, §5) viene del PR #25, los **bloqueos** (`/api/courts/{courtId}/blocks`) del PR #26 y las **reservas** (`/api/reservations`) del PR #27. **Los tres están en `develop` (test) desde el 2026-11-11, y todavía no en `main` (producción).** Los **turnos fijos** (`/api/recurring-slots`) vienen del **PR #28** y **bloquear sobre reservas** (vista previa y `reservationIdsToCancel`) del **PR #29**: **los dos están en `develop` desde el 2026-11-16**, y todavía no en `main`. Se verificaron contra sus commits del 2026-11-13 y se releyó lo que cambió hasta el merge: el #28 solo sumó documentación y el #29, locks pesimistas de la cancha y del socio al reservar y al darlos de baja, sin cambios en el contrato.
 
-**El aviso de mora al reservar** (`memberDaysOverdue` en la respuesta de `POST /api/reservations`, `POST /api/recurring-slots` y `POST /api/recurring-slots/{id}/renew`) viene del [PR #31](https://github.com/lazzariniingenieria/club-management-api/pull/31), **abierto al 2026-11-16**. Es un campo más en la respuesta, así que no rompe nada. **La app no lo lee**: avisa la mora antes de confirmar, con los días del padrón que ya cargó el formulario (`app_flows.md` E9c y E9d), y al renovar un turno fijo no avisa.
+**El aviso de mora al reservar** (`memberDaysOverdue` en la respuesta de `POST /api/reservations`, `POST /api/recurring-slots` y `POST /api/recurring-slots/{id}/renew`) viene del [PR #31](https://github.com/lazzariniingenieria/club-management-api/pull/31), en `develop` y todavía no en `main`. Es un campo más en la respuesta, así que no rompe nada. **La app no lo lee**: avisa la mora antes de confirmar, con los días del padrón que ya cargó el formulario (`app_flows.md` E9c y E9d), y al renovar un turno fijo no avisa.
 
 **El DNI opcional del socio y el nombre único** (§5 y §8) vienen del [PR #30](https://github.com/lazzariniingenieria/club-management-api/pull/30) de la API. **Está en `develop` (test) desde el 2026-11-16 (`1394a59`), y todavía no en `main` (producción).**
 
@@ -481,7 +481,7 @@ PR #34. Para **cualquier cuenta vinculada a un socio** (`MEMBER`, o un admin con
 
 - `payments` trae **solo los pagos no anulados**, por `periodCovered` descendente. No expone quién lo cargó, quién lo anuló ni el motivo, **ni quién pagó** cuando lo hizo un familiar.
 - `lastPeriodCovered` es el del primer pago (`null` si nunca pagó). `daysOverdue` se calcula igual que en `GET /api/payments/delinquency` (§7) y es `0` si el socio está dado de baja.
-- `unpaidPeriods` ([PR #38](https://github.com/lazzariniingenieria/club-management-api/pull/38), abierto) son los meses que adeuda: el primer día de cada uno, en orden, desde el siguiente al último pago (o el mes de alta si nunca pagó) hasta el mes actual **del club**. `[]` si `daysOverdue` es `0` o si está dado de baja. La app muestra esos meses tal cual: no los calcula ni usa la fecha del celular.
+- `unpaidPeriods` ([PR #38](https://github.com/lazzariniingenieria/club-management-api/pull/38), en `develop` y todavía no en `main`) son los meses que adeuda: el primer día de cada uno, en orden, desde el siguiente al último pago (o el mes de alta si nunca pagó) hasta el mes actual **del club**. `[]` si `daysOverdue` es `0` o si está dado de baja. La app muestra esos meses tal cual: no los calcula ni usa la fecha del celular.
 - No trae ni el nombre ni el estado del socio.
 
 ### `PATCH /api/payments/{paymentId}/void`
