@@ -143,13 +143,17 @@ import '../../features/reservations/data/datasources/reservation_fake_data_sourc
 import '../../features/reservations/data/datasources/reservation_remote_data_source.dart';
 import '../../features/reservations/data/repositories/reservation_repository_impl.dart';
 import '../../features/reservations/domain/repositories/reservation_repository.dart';
+import '../../features/reservations/domain/usecases/approve_reservation_use_case.dart';
 import '../../features/reservations/domain/usecases/cancel_reservation_use_case.dart';
 import '../../features/reservations/domain/usecases/create_reservation_use_case.dart';
 import '../../features/reservations/domain/usecases/load_day_agenda_use_case.dart';
+import '../../features/reservations/domain/usecases/load_pending_reservations_use_case.dart';
 import '../../features/reservations/domain/usecases/load_upcoming_reservations_use_case.dart';
 import '../../features/reservations/domain/usecases/preview_court_block_use_case.dart';
+import '../../features/reservations/domain/usecases/reject_reservation_use_case.dart';
 import '../../features/reservations/domain/usecases/watch_reservation_changes_use_case.dart';
 import '../../features/reservations/presentation/cubit/agenda_cubit.dart';
+import '../../features/reservations/presentation/cubit/pending_reservations_cubit.dart';
 import '../../features/reservations/presentation/cubit/reservation_confirm_cubit.dart';
 import '../../features/reservations/presentation/cubit/reservation_form_cubit.dart';
 import '../../features/reservations/presentation/cubit/upcoming_reservations_cubit.dart';
@@ -573,6 +577,15 @@ void _registerReservations() {
       members: sl(),
     ),
   );
+  sl.registerLazySingleton(
+    () => LoadPendingReservationsUseCase(
+      courts: sl(),
+      reservations: sl(),
+      members: sl(),
+    ),
+  );
+  sl.registerLazySingleton(() => ApproveReservationUseCase(sl()));
+  sl.registerLazySingleton(() => RejectReservationUseCase(sl()));
   sl.registerLazySingleton(() => CreateReservationUseCase(sl()));
   sl.registerLazySingleton(
     () => PreviewCourtBlockUseCase(reservations: sl(), members: sl()),
@@ -602,6 +615,16 @@ void _registerReservations() {
     () => UpcomingReservationsCubit(
       loadClub: sl(),
       loadUpcoming: sl(),
+      watchReservations: sl(),
+      watchRoster: sl(),
+    ),
+  );
+  sl.registerFactory(
+    () => PendingReservationsCubit(
+      loadClub: sl(),
+      loadPending: sl(),
+      approveReservation: sl(),
+      rejectReservation: sl(),
       watchReservations: sl(),
       watchRoster: sl(),
     ),

@@ -1,3 +1,4 @@
+import 'package:club_management_app/core/errors/exceptions.dart';
 import 'package:club_management_app/core/logging/app_logger.dart';
 import 'package:club_management_app/core/network/api_client.dart';
 import 'package:club_management_app/core/session/session_expiry_notifier.dart';
@@ -88,5 +89,66 @@ void main() {
       ],
     );
     expect(logger.warnings, isEmpty);
+  });
+
+  group('requests waiting for approval', () {
+    late ScriptedHttpAdapter adapter;
+
+    ReservationRemoteDataSourceImpl dataSourceWith(Responder responder) {
+      final dio = Dio();
+      final apiClient = ApiClient(
+        dio: dio,
+        refreshClient: Dio(),
+        secureStorage: InMemorySecureStorage(),
+        sessionExpiryNotifier: SessionExpiryNotifier(),
+        logger: RecordingLogger(),
+        baseUrl: 'https://api.test/api',
+      );
+      adapter = ScriptedHttpAdapter(responder);
+      dio.httpClientAdapter = adapter;
+
+      return ReservationRemoteDataSourceImpl(apiClient, logger);
+    }
+
+    test('are read from the pending endpoint', () async {
+      final dataSource = dataSourceWith(
+        (_, __) => jsonListResponse(200, [reservationJson(9, 'MEMBER')]),
+      );
+
+      final pending = await dataSource.fetchPendingReservations();
+
+      expect(adapter.requests.single.path, '/reservations/pending');
+      expect(pending.single.id, 9);
+    });
+
+    test('approving patches the approve endpoint of that reservation',
+        () async {
+      final dataSource = dataSourceWith((_, __) => jsonResponse(200));
+
+      await dataSource.approveReservation(9);
+
+      final sent = adapter.requests.single;
+      expect(sent.method, 'PATCH');
+      expect(sent.path, '/reservations/9/approve');
+    });
+
+    test('rejecting patches the reject endpoint of that reservation', () async {
+      final dataSource = dataSourceWith((_, __) => jsonResponse(200));
+
+      await dataSource.rejectReservation(9);
+
+      final sent = adapter.requests.single;
+      expect(sent.method, 'PATCH');
+      expect(sent.path, '/reservations/9/reject');
+    });
+
+    test('a request that is no longer pending is a conflict', () async {
+      final dataSource = dataSourceWith((_, __) => jsonResponse(409));
+
+      await expectLater(
+        dataSource.approveReservation(9),
+        throwsA(isA<ConflictException>()),
+      );
+    });
   });
 }

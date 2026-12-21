@@ -10,6 +10,7 @@ abstract final class AppRoutes {
   static const String adminProfile = '/admin/profile';
   static const String adminReservations = '/admin/reservations';
   static const String adminReservationCreation = '/admin/reservations/new';
+  static const String adminReservationRequests = '/admin/reservations/requests';
   static const String adminReservationConfirmation =
       '/admin/reservations/new/confirm';
   static const String adminRecurringSlots = '/admin/reservations/recurring';

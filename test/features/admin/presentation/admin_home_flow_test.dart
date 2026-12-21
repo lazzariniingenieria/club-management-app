@@ -11,6 +11,7 @@ import 'package:club_management_app/features/members/data/datasources/member_fak
 import 'package:club_management_app/features/members/data/models/member_model.dart';
 import 'package:club_management_app/features/members/domain/entities/member.dart';
 import 'package:club_management_app/features/members/domain/entities/member_collection_filter.dart';
+import 'package:club_management_app/features/reservations/presentation/widgets/pending_reservations_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -328,13 +329,29 @@ void main() {
       );
       expect(tester.getBottomLeft(card).dy, lessThanOrEqualTo(navigationTop));
     }
-    final upcoming =
-        find.text(AppStrings.upcomingReservationsTitle.toUpperCase());
+    final requests = find.byType(PendingReservationsCard);
     expect(
-      tester.getTopLeft(upcoming).dy,
-      greaterThan(
+      tester.getTopLeft(requests).dy,
+      greaterThanOrEqualTo(
         tester.getBottomLeft(find.byType(QuickAccessCard).first).dy,
       ),
+    );
+
+    final upcoming =
+        find.text(AppStrings.upcomingReservationsTitle.toUpperCase());
+    await tester.scrollUntilVisible(
+      upcoming,
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byType(RefreshIndicator),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(
+      tester.getTopLeft(upcoming).dy,
+      greaterThan(tester.getBottomLeft(requests).dy),
     );
   });
 }

@@ -11,6 +11,8 @@ import '../models/reservation_model.dart';
 abstract class ReservationRemoteDataSource {
   Future<List<ReservationModel>> fetchReservations(DateTime day);
 
+  Future<List<ReservationModel>> fetchPendingReservations();
+
   Future<List<ReservationModel>> fetchAffectedByBlock(
     int courtId,
     CourtBlockDraft block,
@@ -19,6 +21,10 @@ abstract class ReservationRemoteDataSource {
   Future<void> createReservation(ReservationDraft draft);
 
   Future<void> cancelReservation(int reservationId);
+
+  Future<void> approveReservation(int reservationId);
+
+  Future<void> rejectReservation(int reservationId);
 }
 
 class ReservationRemoteDataSourceImpl implements ReservationRemoteDataSource {
@@ -45,6 +51,17 @@ class ReservationRemoteDataSourceImpl implements ReservationRemoteDataSource {
   Future<List<ReservationModel>> fetchReservations(DateTime day) {
     return _reader.readLists(
       paths: [ApiConstants.reservationsOf(CourtBlockModel.dayToJson(day))],
+      build: (responses) => [
+        for (final row in responses.single)
+          _reservationOf(row as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  @override
+  Future<List<ReservationModel>> fetchPendingReservations() {
+    return _reader.readLists(
+      paths: [ApiConstants.pendingReservations],
       build: (responses) => [
         for (final row in responses.single)
           _reservationOf(row as Map<String, dynamic>),
@@ -97,5 +114,15 @@ class ReservationRemoteDataSourceImpl implements ReservationRemoteDataSource {
   @override
   Future<void> cancelReservation(int reservationId) {
     return _writer.patch(ApiConstants.reservationCancellation(reservationId));
+  }
+
+  @override
+  Future<void> approveReservation(int reservationId) {
+    return _writer.patch(ApiConstants.reservationApproval(reservationId));
+  }
+
+  @override
+  Future<void> rejectReservation(int reservationId) {
+    return _writer.patch(ApiConstants.reservationRejection(reservationId));
   }
 }
