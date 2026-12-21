@@ -78,6 +78,7 @@ import '../../features/family_groups/presentation/cubit/family_group_builder_cub
 import '../../features/family_groups/presentation/cubit/family_group_cubit.dart';
 import '../../features/family_groups/presentation/cubit/family_group_name_cubit.dart';
 import '../../features/family_groups/presentation/cubit/family_group_picker_cubit.dart';
+import '../../features/member/presentation/cubit/member_profile_cubit.dart';
 import '../../features/member_accounts/data/datasources/member_account_fake_data_source.dart';
 import '../../features/member_accounts/data/datasources/member_account_remote_data_source.dart';
 import '../../features/member_accounts/data/repositories/member_account_repository_impl.dart';
@@ -755,6 +756,7 @@ void _registerPresentation() {
       changeOwnPassword: sl(),
     ),
   );
+  sl.registerFactory(() => MemberProfileCubit(sl()));
   sl.registerFactory(
     () => MemberRosterCubit(
       loadMembers: sl(),
