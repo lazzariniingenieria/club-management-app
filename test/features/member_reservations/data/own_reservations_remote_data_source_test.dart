@@ -121,6 +121,15 @@ void main() {
     });
   });
 
+  test('cancels an own reservation', () async {
+    final dataSource = dataSourceWith((_, __) => jsonResponse(200));
+
+    await dataSource.cancelReservation(20);
+
+    final sent = adapter.requests.single;
+    expect((sent.method, sent.path), ('PATCH', '/me/reservations/20/cancel'));
+  });
+
   test('a slot that was taken is a conflict', () async {
     final dataSource = dataSourceWith((_, __) => jsonResponse(409));
 

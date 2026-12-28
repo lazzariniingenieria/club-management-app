@@ -37,6 +37,9 @@ class ScriptedOwnReservationsSource implements OwnReservationsRemoteDataSource {
 
   @override
   Future<void> requestReservation(OwnReservationRequest request) async {}
+
+  @override
+  Future<void> cancelReservation(int reservationId) async {}
 }
 
 void main() {

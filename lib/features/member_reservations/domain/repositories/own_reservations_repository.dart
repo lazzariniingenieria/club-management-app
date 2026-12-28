@@ -17,4 +17,6 @@ abstract class OwnReservationsRepository {
   Future<Either<Failure, void>> requestReservation(
     OwnReservationRequest request,
   );
+
+  Future<Either<Failure, void>> cancelReservation(int reservationId);
 }

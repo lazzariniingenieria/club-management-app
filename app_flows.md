@@ -181,12 +181,12 @@ Si el club no carga, el bloque Club muestra el aviso con *Reintentar* y el resto
 
 ### 3.3 Shell del Socio
 
-Cuatro tabs con ícono y etiqueta (decisión del 2026-12-01). Desde E12c existe el shell con *Inicio*, *Cuotas* y *Perfil* funcionando. Desde E12e, *Reservas* muestra *Mis reservas* y deja pedir un turno ([backend_api.md](backend_api.md) §5); cancelar llega en la entrega siguiente:
+Cuatro tabs con ícono y etiqueta (decisión del 2026-12-01). Desde E12c existe el shell con *Inicio*, *Cuotas* y *Perfil* funcionando. Desde E12e, *Reservas* muestra *Mis reservas* y deja pedir y cancelar un turno ([backend_api.md](backend_api.md) §5):
 
 | Tab | Ruta | Pantallas |
 | :--- | :--- | :--- |
 | Inicio | `/home` | Estado de cuota (toca y lleva a *Cuotas*) · acceso rápido a reservar y próximo turno, cuando estén las reservas propias |
-| Reservas | `/reservations` (+ `/new`, `/new/confirm`) | Mis reservas · pedir turno: cancha → horario → confirmar (E12e) · cancelar, en la entrega siguiente |
+| Reservas | `/reservations` (+ `/new`, `/new/confirm`) | Mis reservas · pedir turno: cancha → horario → confirmar · cancelar (E12e) |
 | Cuotas | `/payments` | Estado de cuota + historial · detalle de pago (E12c) |
 | Perfil | `/profile` | Cerrar sesión (E12c) y debajo *Cambiar contraseña* (E12e), igual que en el Perfil del admin (§3.2.3); la card de la cuenta dice que, si se la olvida, pida una nueva en la administración. Arriba, el nombre y el DNI del socio en la card de la cuenta, y debajo su **grupo familiar** con los demás integrantes, o "No estás en un grupo familiar. Lo arma la administración del club." (`GET /api/me`, PR #40 de la API). Si no carga, lo dice con *Reintentar*, y cerrar sesión y cambiar la contraseña siguen a mano |
 
@@ -615,7 +615,7 @@ La columna **Falta backend** dice si la entrega necesita algo que la API todaví
 | E12b | Admin ↔ socio: la baja de un admin vinculado lo deja como socio, y el superAdmin hace administrador a un socio | No bloquea: usa el PR #35 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #30) |
 | E12c | Superficie del socio: shell de cuatro tabs, estado de cuota e historial propios | Usa los PR #34 y #38 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #31) |
 | E12d | Solicitudes de reserva de los socios: el admin las aprueba o las rechaza | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #32) |
-| E12e | Reservas propias y cambio de contraseña del socio | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | 🚧 En curso: *Mis reservas* (PR #33) y el cambio de contraseña (PR #34) entregados; *pedir turno*, en revisión; falta cancelar una reserva |
+| E12e | Reservas propias y cambio de contraseña del socio | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | 🚧 En curso: *Mis reservas* (PR #33) y el cambio de contraseña (PR #34) entregados; *pedir turno* (PR #37) entregado; cancelar una reserva, en revisión; falta el acceso rápido y el próximo turno en el *Inicio* |
 
 ### E1 — Migración de paleta y theming
 
@@ -919,6 +919,16 @@ Se entrega en PRs chicos, cada uno usable solo. Consume `/api/me/reservations` (
 - **No hay notificaciones**: el socio se entera de la respuesta al abrir *Mis reservas*.
 
 **Terminado cuando**: el socio pide un turno desde *Mis reservas* y lo ve *Pendiente*; no puede elegir un horario pasado, ocupado o que ya pidió; un `409` se explica y no se puede reenviar; un reintento después de un timeout no duplica el pedido; hay tests de los horarios, del caso de uso, del origen de datos, de los Cubits, de los guards y del flujo.
+
+**Cancelar una reserva**:
+
+- Las reservas *Pendientes* y *Confirmadas* que todavía no empezaron tienen *Cancelar* en su tarjeta. Las rechazadas, las canceladas y las que ya empezaron, no.
+- **Una fecha de un turno fijo no se cancela desde la app** (la API da `400`): la tarjeta dice "Para cancelar esta fecha, avisá en la administración.".
+- Pide confirmación, con *Volver* y *Cancelar reserva*, o *Cancelar pedido* si todavía está pendiente. El turno queda en la lista como *Cancelada*, y se puede volver a pedir.
+- No hay un mínimo de anticipación: se puede cancelar hasta que empieza, como en la API.
+- Si ya estaba cancelada, o un timeout sí había entrado, cuenta como cancelada. Si la administración ya había rechazado el pedido, o el turno ya empezó, lo explica y la lista se recarga.
+
+**Terminado cuando**: el socio cancela una reserva y un pedido con confirmación y los ve *Cancelada*; no puede cancelar un turno fijo ni uno que ya empezó; hay tests del caso de uso, del origen de datos, del Cubit, de la tarjeta y del flujo.
 
 ---
 

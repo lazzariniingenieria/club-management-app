@@ -58,6 +58,27 @@ class OwnReservationsFakeDataSource implements OwnReservationsRemoteDataSource {
     _reservations.add(_pendingFrom(request, court.courtName));
   }
 
+  @override
+  Future<void> cancelReservation(int reservationId) async {
+    await _respondToLinkedMember();
+    final index = _reservations.indexWhere(
+      (reservation) => reservation.id == reservationId,
+    );
+    if (index < 0) throw NotFoundException('reservation not found');
+
+    final reservation = _reservations[index];
+    if (reservation.status == OwnReservationStatus.cancelled ||
+        reservation.status == OwnReservationStatus.rejected) {
+      throw ConflictException('reservation already resolved');
+    }
+    if (!reservation.canBeCancelledAt(_clock())) {
+      throw ValidationException('reservation cannot be cancelled');
+    }
+
+    _reservations[index] =
+        reservation.withStatus(OwnReservationStatus.cancelled);
+  }
+
   Future<void> _respondToLinkedMember() async {
     await Future<void>.delayed(latency);
     if (_currentMemberId() == null) {

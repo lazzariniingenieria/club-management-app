@@ -103,6 +103,7 @@ import '../../features/member_reservations/data/datasources/own_reservations_fak
 import '../../features/member_reservations/data/datasources/own_reservations_remote_data_source.dart';
 import '../../features/member_reservations/data/repositories/own_reservations_repository_impl.dart';
 import '../../features/member_reservations/domain/repositories/own_reservations_repository.dart';
+import '../../features/member_reservations/domain/usecases/cancel_own_reservation_use_case.dart';
 import '../../features/member_reservations/domain/usecases/load_own_reservations_use_case.dart';
 import '../../features/member_reservations/domain/usecases/load_request_day_use_case.dart';
 import '../../features/member_reservations/domain/usecases/request_own_reservation_use_case.dart';
@@ -504,9 +505,11 @@ void _registerOwnReservations() {
     () => OwnReservationsCubit(
       loadClub: sl(),
       loadOwnReservations: sl(),
+      cancelReservation: sl(),
       watchChanges: sl(),
     ),
   );
+  sl.registerLazySingleton(() => CancelOwnReservationUseCase(sl()));
   sl.registerLazySingleton(() => WatchOwnReservationChangesUseCase(sl()));
   sl.registerLazySingleton(() => LoadRequestDayUseCase(sl()));
   sl.registerLazySingleton(() => RequestOwnReservationUseCase(sl()));

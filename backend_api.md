@@ -460,7 +460,7 @@ PR #37. Recibe `courtId`, `date`, `startTime` y `endTime` (`HH:mm`); el socio sa
 
 ### `PATCH /api/me/reservations/{id}/cancel` — cancelar una reserva propia
 
-PR #37. Cancela una confirmada o retira una pendiente. `200` con `status: "CANCELLED"`. **La app todavía no lo usa.**
+PR #37. Cancela una confirmada o retira una pendiente. `200` con `status: "CANCELLED"`. La app relee las reservas propias ante un `409` o un timeout: si ya figura cancelada, cuenta como hecho.
 
 | Status | Cuándo |
 | :--- | :--- |

@@ -43,11 +43,24 @@ class OwnReservationsRepositoryImpl implements OwnReservationsRepository {
   @override
   Future<Either<Failure, void>> requestReservation(
     OwnReservationRequest request,
+  ) =>
+      _guardChange(
+        'requestReservation',
+        () => remoteDataSource.requestReservation(request),
+      );
+
+  @override
+  Future<Either<Failure, void>> cancelReservation(int reservationId) =>
+      _guardChange(
+        'cancelReservation',
+        () => remoteDataSource.cancelReservation(reservationId),
+      );
+
+  Future<Either<Failure, void>> _guardChange(
+    String operation,
+    Future<void> Function() run,
   ) async {
-    final result = await _guard(
-      'requestReservation',
-      () => remoteDataSource.requestReservation(request),
-    );
+    final result = await _guard(operation, run);
     if (_mayHaveChanged(result.getLeft().toNullable())) _changes.add(null);
 
     return result;

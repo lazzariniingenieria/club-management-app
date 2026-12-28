@@ -5,6 +5,7 @@ import 'package:club_management_app/features/club/domain/entities/club.dart';
 import 'package:club_management_app/features/club/domain/usecases/load_club_use_case.dart';
 import 'package:club_management_app/features/courts/domain/entities/clock_time.dart';
 import 'package:club_management_app/features/member_reservations/domain/entities/own_reservation.dart';
+import 'package:club_management_app/features/member_reservations/domain/usecases/cancel_own_reservation_use_case.dart';
 import 'package:club_management_app/features/member_reservations/domain/usecases/load_own_reservations_use_case.dart';
 import 'package:club_management_app/features/member_reservations/domain/usecases/watch_own_reservation_changes_use_case.dart';
 import 'package:club_management_app/features/member_reservations/presentation/cubit/own_reservations_cubit.dart';
@@ -17,6 +18,9 @@ class MockLoadClubUseCase extends Mock implements LoadClubUseCase {}
 
 class MockLoadOwnReservationsUseCase extends Mock
     implements LoadOwnReservationsUseCase {}
+
+class MockCancelOwnReservationUseCase extends Mock
+    implements CancelOwnReservationUseCase {}
 
 class MockWatchOwnReservationChangesUseCase extends Mock
     implements WatchOwnReservationChangesUseCase {}
@@ -36,10 +40,12 @@ void main() {
   late MockLoadOwnReservationsUseCase loadOwnReservations;
   late MockWatchOwnReservationChangesUseCase watchChanges;
   late StreamController<void> changes;
+  late MockCancelOwnReservationUseCase cancelReservation;
 
   OwnReservationsCubit build() => OwnReservationsCubit(
         loadClub: loadClub,
         loadOwnReservations: loadOwnReservations,
+        cancelReservation: cancelReservation,
         watchChanges: watchChanges,
         clock: () => now,
       );
@@ -53,6 +59,7 @@ void main() {
   setUp(() {
     loadClub = MockLoadClubUseCase();
     loadOwnReservations = MockLoadOwnReservationsUseCase();
+    cancelReservation = MockCancelOwnReservationUseCase();
     watchChanges = MockWatchOwnReservationChangesUseCase();
     changes = StreamController<void>.broadcast();
     when(watchChanges.call).thenAnswer((_) => changes.stream);
@@ -70,6 +77,17 @@ void main() {
     await pumpEventQueue();
 
     expect(cubit.state, OwnReservationsReady([reservation], now: now));
+    await cubit.close();
+  });
+
+  test('cancelling reports the failure, if any', () async {
+    final cubit = build();
+    when(() => cancelReservation(20)).thenAnswer((_) async => const Right(null));
+    expect(await cubit.cancel(20), isNull);
+
+    when(() => cancelReservation(20))
+        .thenAnswer((_) async => const Left(NetworkFailure()));
+    expect(await cubit.cancel(20), isA<NetworkFailure>());
     await cubit.close();
   });
 
