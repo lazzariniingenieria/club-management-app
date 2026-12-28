@@ -188,7 +188,7 @@ Cuatro tabs con ícono y etiqueta (decisión del 2026-12-01). Desde E12c existe 
 | Inicio | `/home` | Estado de cuota (toca y lleva a *Cuotas*) · acceso rápido a reservar y próximo turno, cuando estén las reservas propias |
 | Reservas | `/reservations` | Mis reservas (E12e) · elegir cancha → horario → confirmar · cancelar |
 | Cuotas | `/payments` | Estado de cuota + historial · detalle de pago (E12c) |
-| Perfil | `/profile` | Cerrar sesión (E12c) y debajo *Cambiar contraseña* (E12e), igual que en el Perfil del admin (§3.2.3); la card de la cuenta dice que, si se la olvida, pida una nueva en la administración · mi perfil y grupo familiar cuando la API los exponga al socio |
+| Perfil | `/profile` | Cerrar sesión (E12c) y debajo *Cambiar contraseña* (E12e), igual que en el Perfil del admin (§3.2.3); la card de la cuenta dice que, si se la olvida, pida una nueva en la administración. Arriba, el nombre y el DNI del socio en la card de la cuenta, y debajo su **grupo familiar** con los demás integrantes, o "No estás en un grupo familiar. Lo arma la administración del club." (`GET /api/me`, PR #40 de la API). Si no carga, lo dice con *Reintentar*, y cerrar sesión y cambiar la contraseña siguen a mano |
 
 ---
 
@@ -614,8 +614,8 @@ La columna **Falta backend** dice si la entrega necesita algo que la API todaví
 | E12a | Cuenta del socio para la app: el admin la crea y le restablece la contraseña desde la ficha del socio | No bloquea: usa el PR #33 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #29) |
 | E12b | Admin ↔ socio: la baja de un admin vinculado lo deja como socio, y el superAdmin hace administrador a un socio | No bloquea: usa el PR #35 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #30) |
 | E12c | Superficie del socio: shell de cuatro tabs, estado de cuota e historial propios | Usa los PR #34 y #38 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #31) |
-| E12d | Solicitudes de reserva de los socios: el admin las aprueba o las rechaza | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | 🚧 En revisión |
-| E12e | Reservas propias y cambio de contraseña del socio | No bloquea: el PR #37 de la API ya está en `develop`. Va después de E12d | — |
+| E12d | Solicitudes de reserva de los socios: el admin las aprueba o las rechaza | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #32) |
+| E12e | Reservas propias y cambio de contraseña del socio | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | 🚧 En curso: *Mis reservas* (PR #33) y el cambio de contraseña (PR #34) entregados; faltan pedir y cancelar una reserva |
 
 ### E1 — Migración de paleta y theming
 

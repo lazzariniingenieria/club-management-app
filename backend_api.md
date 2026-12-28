@@ -512,6 +512,24 @@ PR #34. Para **cualquier cuenta vinculada a un socio** (`MEMBER`, o un admin con
 - `unpaidPeriods` ([PR #38](https://github.com/lazzariniingenieria/club-management-api/pull/38), en `develop` y todavía no en `main`) son los meses que adeuda: el primer día de cada uno, en orden, desde el siguiente al último pago (o el mes de alta si nunca pagó) hasta el mes actual **del club**. `[]` si `daysOverdue` es `0` o si está dado de baja. La app muestra esos meses tal cual: no los calcula ni usa la fecha del celular.
 - No trae ni el nombre ni el estado del socio.
 
+### `GET /api/me` — los datos del propio socio
+
+[PR #40](https://github.com/lazzariniingenieria/club-management-api/pull/40), en `develop` y todavía no en `main`. Para cualquier cuenta vinculada a un socio, como `GET /api/me/payments`:
+
+```json
+{ "memberId": 34, "firstName": "María", "lastName": "Álvarez", "dni": "30111222",
+  "familyGroupId": 5, "familyGroupName": "Familia Álvarez",
+  "familyMembers": [ { "memberId": 35, "firstName": "Juan", "lastName": "Álvarez" } ] }
+```
+
+| Campo | Tipo | Notas |
+| :--- | :--- | :--- |
+| `dni` | string \| null | Es opcional en el socio |
+| `familyGroupId` | number \| null | `null` sin grupo. **Es lo que dice si hay grupo**: `familyGroupName` también es `null` en un grupo sin nombre |
+| `familyMembers` | array | Los **demás** integrantes, sin el propio socio, por apellido y nombre. `[]` sin grupo o si es el único. Solo el nombre: ni DNI, ni contacto, ni pagos |
+
+Una cuenta sin socio vinculado → `404`, igual que `GET /api/me/payments`. La app lo lee en el Perfil del socio (`app_flows.md` §3.3).
+
 ### `PATCH /api/payments/{paymentId}/void`
 
 Anula un pago: body opcional `{ "reason": "..." }` (≤ 150; vacío o en blanco se guarda como `null`). Lo puede hacer **cualquier `ADMIN` o `SUPER_ADMIN`**. Devuelve el pago con los tres campos de anulación cargados.
@@ -656,7 +674,6 @@ Verificado por ausencia en `develop`. La columna de entregas refiere a [app_flow
 | Datos de contacto del club en `GET /api/clubs/me` | El canal de contacto de Recuperar contraseña (E11) |
 | Asignar grupo en el alta y en la edición de forma pareja: `POST /api/members` acepta `familyGroupId` y `PATCH` no | Nada hoy: el grupo se arma desde las cuotas del socio (E6.5) |
 | Dar de baja solo la cuenta de un socio, sin darlo de baja a él | Nada hoy: la cuenta sigue al socio (§5) |
-| Los datos del socio para el propio socio (nombre, grupo familiar): `/api/me` solo tiene `/payments`, y `GET /api/clubs/me` es solo de admins | El encabezado con el nombre y el grupo familiar en la superficie del socio; el nombre del club |
 | `POST /api/auth/logout` con revocación | Nada: el logout es local, y el refresh descartado vence solo |
 | Listado de clubes y nombre real configurado | Selector de club. `GET /api/clubs/me` ya da el club del token, con un nombre provisorio |
 
