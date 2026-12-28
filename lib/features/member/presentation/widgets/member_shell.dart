@@ -6,6 +6,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/theme/app_navigation_bar_theme.dart';
 import '../../../member_payments/presentation/cubit/own_payments_cubit.dart';
+import '../../../member_reservations/presentation/cubit/own_reservations_cubit.dart';
 
 class MemberShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -14,6 +15,7 @@ class MemberShell extends StatelessWidget {
 
   static const int homeBranch = 0;
   static const int paymentsBranch = 1;
+  static const int reservationsBranch = 2;
 
   static const List<NavigationDestination> destinations = [
     NavigationDestination(
@@ -53,8 +55,15 @@ class MemberShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<OwnPaymentsCubit>(
-      create: (_) => sl<OwnPaymentsCubit>()..load(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<OwnPaymentsCubit>(
+          create: (_) => sl<OwnPaymentsCubit>()..load(),
+        ),
+        BlocProvider<OwnReservationsCubit>(
+          create: (_) => sl<OwnReservationsCubit>()..load(),
+        ),
+      ],
       child: _ReloadOnResume(
         child: PopScope(
           canPop: _isOnHome,
@@ -94,7 +103,10 @@ class _ReloadOnResumeState extends State<_ReloadOnResume> {
     _lifecycle = AppLifecycleListener(onResume: _reload);
   }
 
-  void _reload() => context.read<OwnPaymentsCubit>().load();
+  void _reload() {
+    context.read<OwnPaymentsCubit>().load();
+    context.read<OwnReservationsCubit>().load();
+  }
 
   @override
   void dispose() {

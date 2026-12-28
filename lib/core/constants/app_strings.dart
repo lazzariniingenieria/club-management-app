@@ -1101,6 +1101,8 @@ class AppStrings {
   static const String memberTabProfile = 'Perfil';
   static const String memberHomeTitle = 'Inicio';
   static const String memberHomeFeeSection = 'Tu cuota';
+  static const String memberHomeReservationSection = 'Tu próximo turno';
+  static const String memberHomeNoReservation = 'No tenés turnos próximos.';
   static const String memberPaymentsTitle = 'Mis cuotas';
   static const String memberReservationsTitle = 'Mis reservas';
   static const String ownReservationsEmpty =
@@ -1133,8 +1135,8 @@ class AppStrings {
   static const String ownRequestCancelTitle = '¿Cancelar tu pedido?';
   static const String ownRequestCancelConfirm = 'Cancelar pedido';
   static const String ownRequestCancelled = 'Pedido cancelado';
-  static const String ownRequestAlreadyRejected =
-      'La administración ya había rechazado este pedido.';
+  static const String ownReservationAlreadyResolved =
+      'Este turno ya estaba rechazado o cancelado.';
   static const String ownReservationNotCancellable =
       'Este turno ya no se puede cancelar desde la app. Avisá en la administración.';
 

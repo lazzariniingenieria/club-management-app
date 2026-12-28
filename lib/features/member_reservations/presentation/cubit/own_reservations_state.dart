@@ -23,6 +23,14 @@ class OwnReservationsReady extends OwnReservationsState {
 
   const OwnReservationsReady(this.reservations, {required this.now});
 
+  OwnReservation? get nextConfirmed {
+    for (final reservation in reservations) {
+      if (reservation.isUpcomingAt(now)) return reservation;
+    }
+
+    return null;
+  }
+
   @override
   List<Object?> get props => [reservations, now];
 }
