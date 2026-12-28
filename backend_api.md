@@ -514,7 +514,7 @@ PR #34. Para **cualquier cuenta vinculada a un socio** (`MEMBER`, o un admin con
 
 ### `GET /api/me` — los datos del propio socio
 
-[PR #40](https://github.com/lazzariniingenieria/club-management-api/pull/40), **abierto**. Para cualquier cuenta vinculada a un socio, como `GET /api/me/payments`:
+[PR #40](https://github.com/lazzariniingenieria/club-management-api/pull/40), en `develop` y todavía no en `main`. Para cualquier cuenta vinculada a un socio, como `GET /api/me/payments`:
 
 ```json
 { "memberId": 34, "firstName": "María", "lastName": "Álvarez", "dni": "30111222",
@@ -674,7 +674,6 @@ Verificado por ausencia en `develop`. La columna de entregas refiere a [app_flow
 | Datos de contacto del club en `GET /api/clubs/me` | El canal de contacto de Recuperar contraseña (E11) |
 | Asignar grupo en el alta y en la edición de forma pareja: `POST /api/members` acepta `familyGroupId` y `PATCH` no | Nada hoy: el grupo se arma desde las cuotas del socio (E6.5) |
 | Dar de baja solo la cuenta de un socio, sin darlo de baja a él | Nada hoy: la cuenta sigue al socio (§5) |
-| Los datos del socio para el propio socio (nombre, grupo familiar): `/api/me` solo tiene `/payments`, y `GET /api/clubs/me` es solo de admins | El encabezado con el nombre y el grupo familiar en la superficie del socio; el nombre del club |
 | `POST /api/auth/logout` con revocación | Nada: el logout es local, y el refresh descartado vence solo |
 | Listado de clubes y nombre real configurado | Selector de club. `GET /api/clubs/me` ya da el club del token, con un nombre provisorio |
 

@@ -131,11 +131,12 @@ class _AccountCard extends StatelessWidget {
 
     return [
       Text(profile.fullName, style: AppTextStyles.titleMedium),
-      if (dni != null)
-        Text(
-          AppStrings.memberProfileDni(DisplayFormats.dni(dni)),
-          style: AppTextStyles.bodyMedium,
-        ),
+      Text(
+        dni == null
+            ? AppStrings.memberWithoutDni
+            : AppStrings.memberProfileDni(DisplayFormats.dni(dni)),
+        style: AppTextStyles.bodyMedium,
+      ),
       const SizedBox(height: AppSpacing.md),
     ];
   }

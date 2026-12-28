@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('parses the profile with the other members of the family group', () {
-    final profile = OwnProfileModel.fromJson({
+    final profile = OwnProfileModel.fromJson(const {
       'memberId': 34,
       'firstName': 'María',
       'lastName': 'Álvarez',
@@ -34,7 +34,7 @@ void main() {
   });
 
   test('parses a profile without DNI nor family group', () {
-    final profile = OwnProfileModel.fromJson({
+    final profile = OwnProfileModel.fromJson(const {
       'memberId': 34,
       'firstName': 'María',
       'lastName': 'Álvarez',
@@ -50,7 +50,7 @@ void main() {
   });
 
   test('a family group without a name is still a family group', () {
-    final profile = OwnProfileModel.fromJson({
+    final profile = OwnProfileModel.fromJson(const {
       'memberId': 34,
       'firstName': 'María',
       'lastName': 'Álvarez',
@@ -66,7 +66,7 @@ void main() {
 
   test('a profile without a name breaks the contract', () {
     expect(
-      () => OwnProfileModel.fromJson({
+      () => OwnProfileModel.fromJson(const {
         'memberId': 34,
         'lastName': 'Álvarez',
         'familyMembers': <dynamic>[],

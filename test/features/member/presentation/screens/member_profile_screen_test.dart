@@ -20,7 +20,7 @@ class ScriptedOwnProfileSource implements OwnProfileRemoteDataSource {
   final OwnProfileModel profile;
   int failedLoadsLeft;
 
-  \@override
+  @override
   Future<OwnProfileModel> fetchOwnProfile() async {
     if (failedLoadsLeft > 0) {
       failedLoadsLeft--;
@@ -141,7 +141,7 @@ void main() {
     await openProfile(tester, source: ScriptedOwnProfileSource(alone));
 
     expect(find.text('María Álvarez'), findsOneWidget);
-    expect(find.textContaining('DNI'), findsNothing);
+    expect(find.text(AppStrings.memberWithoutDni), findsOneWidget);
     expect(find.text(AppStrings.memberProfileNoFamilyGroup), findsOneWidget);
   });
 
