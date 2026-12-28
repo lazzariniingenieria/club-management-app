@@ -754,6 +754,7 @@ class AppStrings {
   static const String slotBlocked = 'Bloqueada';
   static const String slotRecurring = 'Turno fijo';
   static const String slotActivity = 'Actividad';
+  static const String slotRequested = 'Ya lo pediste';
   static const String reservationSkip = 'Saltear';
   static const String reservationSkipConfirm = 'Saltear fecha';
   static const String reservationSkipped = 'Fecha salteada';
@@ -1103,7 +1104,21 @@ class AppStrings {
   static const String memberPaymentsTitle = 'Mis cuotas';
   static const String memberReservationsTitle = 'Mis reservas';
   static const String ownReservationsEmpty =
-      'Todavía no tenés reservas. Por ahora, pedí tu turno en la administración del club.';
+      'Todavía no tenés reservas. Tocá «Pedir turno» para elegir cancha y horario.';
+  static const String ownRequestAction = 'Pedir turno';
+  static const String ownRequestFormTitle = 'Pedir turno';
+  static const String ownRequestErrorTitle = 'No pudimos cargar los horarios';
+  static const String ownRequestNoCourts =
+      'Por ahora no hay canchas para reservar.';
+  static const String ownRequestReviewTitle = 'Revisá tu pedido';
+  static const String ownRequestNeedsApproval =
+      'La administración tiene que confirmarlo. Hasta entonces, el turno no está reservado.';
+  static const String ownRequestSend = 'Enviar pedido';
+  static const String ownRequestSent = 'Pedido enviado';
+  static const String ownRequestNotAccepted =
+      'Ese horario ya no se puede pedir. Volvé y elegí otro.';
+  static const String ownRequestUnconfirmed =
+      'No sabemos si tu pedido llegó. Tocá «Enviar pedido» otra vez: no se va a duplicar.';
   static const String ownReservationsWithoutCourts =
       'Tu club no ofrece reservas de canchas desde la app.';
   static const String ownReservationPending = 'Pendiente';

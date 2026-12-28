@@ -55,6 +55,28 @@ void main() {
     });
   });
 
+  group('member reservation requests', () {
+    testWidgets('a member reaches the form, but not the review without a slot',
+        (tester) async {
+      await bootApp(tester, signedInAs: UserRole.member);
+
+      await navigateTo(tester, AppRoutes.memberReservationRequest);
+      expect(currentLocation(), AppRoutes.memberReservationRequest);
+      await tester.pumpAndSettle();
+
+      await navigateTo(tester, AppRoutes.memberReservationReview);
+      expect(currentLocation(), AppRoutes.memberReservations);
+    });
+
+    testWidgets('an admin cannot reach the form', (tester) async {
+      await bootApp(tester, signedInAs: UserRole.admin);
+
+      await navigateTo(tester, AppRoutes.memberReservationRequest);
+
+      expect(currentLocation(), AppRoutes.adminHome);
+    });
+  });
+
   group('admin', () {
     testWidgets('cannot reach the member surface', (tester) async {
       await bootApp(tester, signedInAs: UserRole.admin);

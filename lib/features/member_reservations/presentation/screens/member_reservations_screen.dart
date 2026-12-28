@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -22,8 +24,26 @@ class MemberReservationsScreen extends StatelessWidget {
       create: (_) => sl<OwnReservationsCubit>()..load(),
       child: Scaffold(
         appBar: AppBar(title: const Text(AppStrings.memberReservationsTitle)),
+        floatingActionButton: const _RequestButton(),
         body: const _ReservationsBody(),
       ),
+    );
+  }
+}
+
+class _RequestButton extends StatelessWidget {
+  const _RequestButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<OwnReservationsCubit, OwnReservationsState>(
+      builder: (context, state) => state is OwnReservationsReady
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push(AppRoutes.memberReservationRequest),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text(AppStrings.ownRequestAction),
+            )
+          : const SizedBox.shrink(),
     );
   }
 }
@@ -90,6 +110,8 @@ class _ReservationsList extends StatelessWidget {
 
   const _ReservationsList({required this.reservations, required this.now});
 
+  static const double _spaceForTheButton = 96;
+
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
@@ -108,7 +130,12 @@ class _ReservationsList extends StatelessWidget {
             )
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                _spaceForTheButton,
+              ),
               itemCount: reservations.length,
               separatorBuilder: (_, __) =>
                   const SizedBox(height: AppSpacing.sm),

@@ -1,5 +1,7 @@
+import '../../../courts/data/models/court_block_model.dart';
 import '../../../courts/data/models/court_model.dart';
 import '../../domain/entities/own_reservation.dart';
+import '../../domain/entities/own_reservation_request.dart';
 
 class OwnReservationModel extends OwnReservation {
   const OwnReservationModel({
@@ -41,5 +43,14 @@ class OwnReservationModel extends OwnReservation {
       endTime: CourtModel.clockTimeFromJson(json[_endTimeKey] as String),
       status: _statuses[json[_statusKey] as String]!,
     );
+  }
+
+  static Map<String, dynamic> bodyFromRequest(OwnReservationRequest request) {
+    return {
+      _courtIdKey: request.courtId,
+      _dateKey: CourtBlockModel.dayToJson(request.date),
+      _startTimeKey: CourtModel.clockTimeToJson(request.startTime),
+      _endTimeKey: CourtModel.clockTimeToJson(request.endTime),
+    };
   }
 }

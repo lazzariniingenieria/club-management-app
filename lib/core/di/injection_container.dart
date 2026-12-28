@@ -104,7 +104,12 @@ import '../../features/member_reservations/data/datasources/own_reservations_rem
 import '../../features/member_reservations/data/repositories/own_reservations_repository_impl.dart';
 import '../../features/member_reservations/domain/repositories/own_reservations_repository.dart';
 import '../../features/member_reservations/domain/usecases/load_own_reservations_use_case.dart';
+import '../../features/member_reservations/domain/usecases/load_request_day_use_case.dart';
+import '../../features/member_reservations/domain/usecases/request_own_reservation_use_case.dart';
+import '../../features/member_reservations/domain/usecases/watch_own_reservation_changes_use_case.dart';
 import '../../features/member_reservations/presentation/cubit/own_reservations_cubit.dart';
+import '../../features/member_reservations/presentation/cubit/request_day_cubit.dart';
+import '../../features/member_reservations/presentation/cubit/send_request_cubit.dart';
 import '../../features/members/data/datasources/member_fake_data_source.dart';
 import '../../features/members/data/datasources/member_remote_data_source.dart';
 import '../../features/members/data/repositories/member_repository_impl.dart';
@@ -496,8 +501,19 @@ void _registerOwnReservations() {
   );
   sl.registerLazySingleton(() => LoadOwnReservationsUseCase(sl()));
   sl.registerFactory(
-    () => OwnReservationsCubit(loadClub: sl(), loadOwnReservations: sl()),
+    () => OwnReservationsCubit(
+      loadClub: sl(),
+      loadOwnReservations: sl(),
+      watchChanges: sl(),
+    ),
   );
+  sl.registerLazySingleton(() => WatchOwnReservationChangesUseCase(sl()));
+  sl.registerLazySingleton(() => LoadRequestDayUseCase(sl()));
+  sl.registerLazySingleton(() => RequestOwnReservationUseCase(sl()));
+  sl.registerFactory(
+    () => RequestDayCubit(loadRequestDay: sl(), watchChanges: sl()),
+  );
+  sl.registerFactory(() => SendRequestCubit(sl()));
 }
 
 int? _signedInMemberId() {
