@@ -78,7 +78,7 @@ class _CancellableReservationTileState
   }
 
   static String _messageOf(Failure failure) => switch (failure) {
-        ConflictFailure() => AppStrings.ownRequestAlreadyRejected,
+        ConflictFailure() => AppStrings.ownReservationAlreadyResolved,
         ValidationFailure() => AppStrings.ownReservationNotCancellable,
         _ => failure.userMessage,
       };

@@ -96,7 +96,7 @@ class OwnReservationTile extends StatelessWidget {
         Text(_when, style: AppTextStyles.bodyMedium),
         if (reservation.isRecurring)
           Text(AppStrings.ownReservationRecurring, style: secondary),
-        if (reservation.isCancelledByTheClubAt(now))
+        if (reservation.onlyTheClubCanCancelAt(now))
           Text(AppStrings.ownReservationRecurringCancelHint, style: secondary),
       ],
     );

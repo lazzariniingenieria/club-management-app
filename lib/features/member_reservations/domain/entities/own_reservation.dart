@@ -31,10 +31,13 @@ class OwnReservation extends Equatable {
   bool isUnansweredAt(DateTime now) =>
       status == OwnReservationStatus.pending && !startsAt.isAfter(now);
 
+  bool isUpcomingAt(DateTime now) =>
+      status == OwnReservationStatus.confirmed && startsAt.isAfter(now);
+
   bool canBeCancelledAt(DateTime now) =>
       !isRecurring && _isActive && startsAt.isAfter(now);
 
-  bool isCancelledByTheClubAt(DateTime now) =>
+  bool onlyTheClubCanCancelAt(DateTime now) =>
       isRecurring && _isActive && startsAt.isAfter(now);
 
   bool get _isActive =>

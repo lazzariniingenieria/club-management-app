@@ -37,6 +37,17 @@ void main() {
     expect(confirmed.canBeCancelledAt(start), isFalse);
   });
 
+  test('only a confirmed one that has not started is upcoming', () {
+    final upcoming = OwnReservationStatus.values
+        .where((status) => reservation(status).isUpcomingAt(before));
+
+    expect(upcoming, [OwnReservationStatus.confirmed]);
+    expect(
+      reservation(OwnReservationStatus.confirmed).isUpcomingAt(start),
+      isFalse,
+    );
+  });
+
   test('an upcoming date of a fixed slot is cancelled by the club', () {
     final recurring = reservation(
       OwnReservationStatus.confirmed,
@@ -44,7 +55,7 @@ void main() {
     );
 
     expect(recurring.canBeCancelledAt(before), isFalse);
-    expect(recurring.isCancelledByTheClubAt(before), isTrue);
-    expect(recurring.isCancelledByTheClubAt(start), isFalse);
+    expect(recurring.onlyTheClubCanCancelAt(before), isTrue);
+    expect(recurring.onlyTheClubCanCancelAt(start), isFalse);
   });
 }

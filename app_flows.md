@@ -185,7 +185,7 @@ Cuatro tabs con ícono y etiqueta (decisión del 2026-12-01). Desde E12c existe 
 
 | Tab | Ruta | Pantallas |
 | :--- | :--- | :--- |
-| Inicio | `/home` | Estado de cuota (toca y lleva a *Cuotas*) · acceso rápido a reservar y próximo turno, cuando estén las reservas propias |
+| Inicio | `/home` | Estado de cuota (toca y lleva a *Cuotas*) · próximo turno confirmado (toca y lleva a *Reservas*) y *Pedir turno* (E12e) |
 | Reservas | `/reservations` (+ `/new`, `/new/confirm`) | Mis reservas · pedir turno: cancha → horario → confirmar · cancelar (E12e) |
 | Cuotas | `/payments` | Estado de cuota + historial · detalle de pago (E12c) |
 | Perfil | `/profile` | Cerrar sesión (E12c) y debajo *Cambiar contraseña* (E12e), igual que en el Perfil del admin (§3.2.3); la card de la cuenta dice que, si se la olvida, pida una nueva en la administración. Arriba, el nombre y el DNI del socio en la card de la cuenta, y debajo su **grupo familiar** con los demás integrantes, o "No estás en un grupo familiar. Lo arma la administración del club." (`GET /api/me`, PR #40 de la API). Si no carga, lo dice con *Reintentar*, y cerrar sesión y cambiar la contraseña siguen a mano |
@@ -615,7 +615,7 @@ La columna **Falta backend** dice si la entrega necesita algo que la API todaví
 | E12b | Admin ↔ socio: la baja de un admin vinculado lo deja como socio, y el superAdmin hace administrador a un socio | No bloquea: usa el PR #35 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #30) |
 | E12c | Superficie del socio: shell de cuatro tabs, estado de cuota e historial propios | Usa los PR #34 y #38 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #31) |
 | E12d | Solicitudes de reserva de los socios: el admin las aprueba o las rechaza | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | ✅ Entregada (PR #32) |
-| E12e | Reservas propias y cambio de contraseña del socio | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | 🚧 En curso: *Mis reservas* (PR #33) y el cambio de contraseña (PR #34) entregados; *pedir turno* (PR #37) entregado; cancelar una reserva, en revisión; falta el acceso rápido y el próximo turno en el *Inicio* |
+| E12e | Reservas propias y cambio de contraseña del socio | No bloquea: usa el PR #37 de la API, ya en `develop` y todavía no en `main` | 🚧 En revisión: el próximo turno en el *Inicio*. Entregados: *Mis reservas* (PR #33), el cambio de contraseña (PR #34), *pedir turno* (PR #37) y cancelar una reserva (PR #38) |
 
 ### E1 — Migración de paleta y theming
 
@@ -926,9 +926,19 @@ Se entrega en PRs chicos, cada uno usable solo. Consume `/api/me/reservations` (
 - **Una fecha de un turno fijo no se cancela desde la app** (la API da `400`): la tarjeta dice "Para cancelar esta fecha, avisá en la administración.".
 - Pide confirmación, con *Volver* y *Cancelar reserva*, o *Cancelar pedido* si todavía está pendiente. El turno queda en la lista como *Cancelada*, y se puede volver a pedir.
 - No hay un mínimo de anticipación: se puede cancelar hasta que empieza, como en la API.
-- Si ya estaba cancelada, o un timeout sí había entrado, cuenta como cancelada. Si la administración ya había rechazado el pedido, o el turno ya empezó, lo explica y la lista se recarga.
+- Si ya estaba cancelada, o un timeout sí había entrado, cuenta como cancelada. Si no, un `409` dice "Este turno ya estaba rechazado o cancelado."; si el turno ya empezó, también lo explica. En los dos casos la lista se recarga.
 
 **Terminado cuando**: el socio cancela una reserva y un pedido con confirmación y los ve *Cancelada*; no puede cancelar un turno fijo ni uno que ya empezó; hay tests del caso de uso, del origen de datos, del Cubit, de la tarjeta y del flujo.
+
+**Próximo turno en el Inicio**:
+
+- Debajo de *Tu cuota*, *Tu próximo turno* muestra **el próximo turno confirmado** que todavía no empezó, también si es de un turno fijo: día, horario y cancha. Al tocarlo abre *Reservas*. Un pedido pendiente no aparece: todavía no está reservado.
+- Sin ninguno, "No tenés turnos próximos.". En los dos casos, *Pedir turno* debajo.
+- En un club sin canchas la sección no aparece.
+- **Las reservas se cargan una vez para *Inicio* y *Reservas***, igual que las cuotas, y se vuelven a leer al volver a la app desde segundo plano: así el socio ve la respuesta de la administración sin deslizar.
+- Si falla solo una de las dos secciones, el error va en su lugar y la otra sigue a la vista. Si fallan las dos, hay un único aviso y *Reintentar* carga todo.
+
+**Terminado cuando**: el socio ve en el *Inicio* su próximo turno confirmado y llega desde ahí a *Reservas* y a *Pedir turno*; un turno cancelado deja de figurar sin recargar; un club sin canchas no ve la sección; una sección que falla no tapa a la otra; hay tests del estado y del flujo.
 
 ---
 

@@ -88,6 +88,6 @@ void main() {
     await tapAndSettle(tester, cancelButtons.last);
     await tapAndSettle(tester, find.text(AppStrings.ownRequestCancelConfirm));
 
-    expect(find.text(AppStrings.ownRequestAlreadyRejected), findsOneWidget);
+    expect(find.text(AppStrings.ownReservationAlreadyResolved), findsOneWidget);
   });
 }
