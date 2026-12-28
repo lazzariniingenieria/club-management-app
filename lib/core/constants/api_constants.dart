@@ -6,6 +6,9 @@ abstract final class ApiConstants {
   static const String ownPayments = '/me/payments';
   static const String ownReservations = '/me/reservations';
 
+  static String ownCourtAvailabilityOn(String day) =>
+      '/me/courts/availability?date=$day';
+
   static const String members = '/members';
   static const String payments = '/payments';
   static const String paymentBatch = '/payments/batch';

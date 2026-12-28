@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:club_management_app/core/errors/failures.dart';
 import 'package:club_management_app/features/club/domain/entities/club.dart';
 import 'package:club_management_app/features/club/domain/usecases/load_club_use_case.dart';
 import 'package:club_management_app/features/courts/domain/entities/clock_time.dart';
 import 'package:club_management_app/features/member_reservations/domain/entities/own_reservation.dart';
 import 'package:club_management_app/features/member_reservations/domain/usecases/load_own_reservations_use_case.dart';
+import 'package:club_management_app/features/member_reservations/domain/usecases/watch_own_reservation_changes_use_case.dart';
 import 'package:club_management_app/features/member_reservations/presentation/cubit/own_reservations_cubit.dart';
 import 'package:club_management_app/features/member_reservations/presentation/cubit/own_reservations_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +17,9 @@ class MockLoadClubUseCase extends Mock implements LoadClubUseCase {}
 
 class MockLoadOwnReservationsUseCase extends Mock
     implements LoadOwnReservationsUseCase {}
+
+class MockWatchOwnReservationChangesUseCase extends Mock
+    implements WatchOwnReservationChangesUseCase {}
 
 void main() {
   final now = DateTime(2026, 12, 6, 10);
@@ -28,10 +34,13 @@ void main() {
   );
   late MockLoadClubUseCase loadClub;
   late MockLoadOwnReservationsUseCase loadOwnReservations;
+  late MockWatchOwnReservationChangesUseCase watchChanges;
+  late StreamController<void> changes;
 
   OwnReservationsCubit build() => OwnReservationsCubit(
         loadClub: loadClub,
         loadOwnReservations: loadOwnReservations,
+        watchChanges: watchChanges,
         clock: () => now,
       );
 
@@ -44,6 +53,24 @@ void main() {
   setUp(() {
     loadClub = MockLoadClubUseCase();
     loadOwnReservations = MockLoadOwnReservationsUseCase();
+    watchChanges = MockWatchOwnReservationChangesUseCase();
+    changes = StreamController<void>.broadcast();
+    when(watchChanges.call).thenAnswer((_) => changes.stream);
+  });
+
+  tearDown(() => changes.close());
+
+  test('a change of the own reservations reloads the list', () async {
+    clubWithCourts(enabled: true);
+    when(loadOwnReservations.call)
+        .thenAnswer((_) async => Right([reservation]));
+    final cubit = build();
+
+    changes.add(null);
+    await pumpEventQueue();
+
+    expect(cubit.state, OwnReservationsReady([reservation], now: now));
+    await cubit.close();
   });
 
   test('lists the own reservations', () async {

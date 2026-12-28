@@ -1,23 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../../../club/domain/usecases/load_club_use_case.dart';
 import '../../domain/usecases/load_own_reservations_use_case.dart';
+import '../../domain/usecases/watch_own_reservation_changes_use_case.dart';
 import 'own_reservations_state.dart';
 
 class OwnReservationsCubit extends Cubit<OwnReservationsState> {
   final LoadClubUseCase _loadClub;
   final LoadOwnReservationsUseCase _loadOwnReservations;
   final DateTime Function() _clock;
+  late final StreamSubscription<void> _changes;
 
   OwnReservationsCubit({
     required LoadClubUseCase loadClub,
     required LoadOwnReservationsUseCase loadOwnReservations,
+    required WatchOwnReservationChangesUseCase watchChanges,
     DateTime Function() clock = DateTime.now,
   })  : _loadClub = loadClub,
         _loadOwnReservations = loadOwnReservations,
         _clock = clock,
-        super(const OwnReservationsLoading());
+        super(const OwnReservationsLoading()) {
+    _changes = watchChanges().listen((_) => load());
+  }
 
   Future<void> load() async {
     if (state is! OwnReservationsReady) emit(const OwnReservationsLoading());
@@ -43,6 +50,13 @@ class OwnReservationsCubit extends Cubit<OwnReservationsState> {
         (list) => OwnReservationsReady(list, now: _clock()),
       ),
     );
+  }
+
+  @override
+  Future<void> close() async {
+    await _changes.cancel();
+
+    return super.close();
   }
 
   static OwnReservationsState _failureOf(Failure failure) =>

@@ -5,7 +5,14 @@ import '../../../courts/domain/entities/court_block_draft.dart';
 import 'day_agenda.dart';
 import 'reservation.dart';
 
-enum SlotUnavailability { past, reserved, recurring, activity, blocked }
+enum SlotUnavailability {
+  past,
+  reserved,
+  recurring,
+  activity,
+  blocked,
+  requested,
+}
 
 class StartOption extends Equatable {
   final ClockTime start;
@@ -35,7 +42,7 @@ class SlotRules {
   ];
 
   static ClockTime endFor(ClockTime start, int durationMinutes) =>
-      _clockTime(start.minutesOfDay + durationMinutes);
+      clockTime(start.minutesOfDay + durationMinutes);
 
   List<StartOption> startOptions(int durationMinutes) {
     final opening = agenda.court.openingTime.minutesOfDay;
@@ -46,9 +53,9 @@ class SlotRules {
           minutes + durationMinutes <= closing;
           minutes += stepMinutes)
         StartOption(
-          _clockTime(minutes),
+          clockTime(minutes),
           unavailability:
-              _why(_clockTime(minutes), _clockTime(minutes + durationMinutes)),
+              _why(clockTime(minutes), clockTime(minutes + durationMinutes)),
         ),
     ];
   }
@@ -77,7 +84,7 @@ class SlotRules {
         ReservationSource.activity => SlotUnavailability.activity,
       };
 
-  static ClockTime _clockTime(int minutesOfDay) => ClockTime(
+  static ClockTime clockTime(int minutesOfDay) => ClockTime(
         minutesOfDay ~/ Duration.minutesPerHour,
         minutesOfDay % Duration.minutesPerHour,
       );

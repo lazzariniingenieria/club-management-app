@@ -6,7 +6,9 @@ import 'package:club_management_app/core/router/app_routes.dart';
 import 'package:club_management_app/features/auth/domain/entities/user.dart';
 import 'package:club_management_app/features/club/data/datasources/club_fake_data_source.dart';
 import 'package:club_management_app/features/member_reservations/data/datasources/own_reservations_remote_data_source.dart';
+import 'package:club_management_app/features/member_reservations/data/models/court_availability_model.dart';
 import 'package:club_management_app/features/member_reservations/data/models/own_reservation_model.dart';
+import 'package:club_management_app/features/member_reservations/domain/entities/own_reservation_request.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/app_test_harness.dart';
@@ -28,6 +30,13 @@ class ScriptedOwnReservationsSource implements OwnReservationsRemoteDataSource {
 
     return const [];
   }
+
+  @override
+  Future<List<CourtAvailabilityModel>> fetchAvailability(DateTime day) async =>
+      const [];
+
+  @override
+  Future<void> requestReservation(OwnReservationRequest request) async {}
 }
 
 void main() {
@@ -57,6 +66,7 @@ void main() {
     await openReservations(tester, source, courtsEnabled: false);
 
     expect(find.text(AppStrings.ownReservationsWithoutCourts), findsOneWidget);
+    expect(find.text(AppStrings.ownRequestAction), findsNothing);
     expect(source.loads, 0);
   });
 
@@ -66,6 +76,7 @@ void main() {
     await openReservations(tester, ScriptedOwnReservationsSource());
 
     expect(find.text(AppStrings.ownReservationsEmpty), findsOneWidget);
+    expect(find.text(AppStrings.ownRequestAction), findsOneWidget);
   });
 
   testWidgets('reservations that fail offline are retried', (tester) async {

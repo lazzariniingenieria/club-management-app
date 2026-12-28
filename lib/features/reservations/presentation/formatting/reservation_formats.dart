@@ -71,6 +71,8 @@ abstract final class ReservationFormats {
         AppStrings.slotUnavailable(time, AppStrings.slotActivity),
       SlotUnavailability.blocked =>
         AppStrings.slotUnavailable(time, AppStrings.slotBlocked),
+      SlotUnavailability.requested =>
+        AppStrings.slotUnavailable(time, AppStrings.slotRequested),
     };
   }
 }

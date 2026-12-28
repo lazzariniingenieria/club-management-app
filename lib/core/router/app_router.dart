@@ -28,6 +28,9 @@ import '../../features/member/presentation/screens/member_profile_screen.dart';
 import '../../features/member/presentation/widgets/member_shell.dart';
 import '../../features/member_payments/presentation/screens/member_payments_screen.dart';
 import '../../features/member_reservations/presentation/screens/member_reservations_screen.dart';
+import '../../features/member_reservations/presentation/screens/own_request_form_screen.dart';
+import '../../features/member_reservations/presentation/screens/own_request_review_args.dart';
+import '../../features/member_reservations/presentation/screens/own_request_review_screen.dart';
 import '../../features/members/domain/entities/member.dart';
 import '../../features/members/domain/entities/member_collection_filter.dart';
 import '../../features/members/presentation/screens/member_form_screen.dart';
@@ -79,6 +82,7 @@ class AppRouter {
         builder: (context, state) => const ForgotPasswordScreen(),
       ),
       ..._adminPushRoutes,
+      ..._memberPushRoutes,
       _reportRoutes,
       _adminShellRoute,
       _memberShellRoute,
@@ -188,6 +192,21 @@ class AppRouter {
           ),
         ],
       );
+
+  static final List<GoRoute> _memberPushRoutes = [
+    GoRoute(
+      path: AppRoutes.memberReservationRequest,
+      builder: (context, state) => const OwnRequestFormScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.memberReservationReview,
+      redirect: (context, state) => state.extra is OwnRequestReviewArgs
+          ? null
+          : AppRoutes.memberReservations,
+      builder: (context, state) =>
+          OwnRequestReviewScreen(args: state.extra as OwnRequestReviewArgs),
+    ),
+  ];
 
   static final List<GoRoute> _adminPushRoutes = [
     GoRoute(

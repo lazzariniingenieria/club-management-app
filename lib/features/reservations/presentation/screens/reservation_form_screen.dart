@@ -6,7 +6,6 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/inline_error_card.dart';
 import '../../../../shared/widgets/skeleton_box.dart';
@@ -19,8 +18,8 @@ import '../../domain/entities/reservation_draft.dart';
 import '../../domain/entities/start_option.dart';
 import '../cubit/agenda_state.dart';
 import '../cubit/reservation_form_cubit.dart';
-import '../formatting/reservation_formats.dart';
 import '../widgets/reservation_member_field.dart';
+import '../widgets/reservation_slot_fields.dart';
 import 'reservation_confirmation_args.dart';
 
 class ReservationFormScreen extends StatelessWidget {
@@ -161,8 +160,11 @@ class _ReservationFormState extends State<_ReservationForm> {
         onSelected: (member) => setState(() => _member = member),
       ),
       const SizedBox(height: AppSpacing.lg),
-      _CourtField(
-        agenda: agenda,
+      ReservationCourtField(
+        courtNamesById: {
+          for (final courtAgenda in agenda.courts)
+            courtAgenda.court.id: courtAgenda.court.name,
+        },
         courtId: _courtId,
         onChanged: (courtId) => setState(() {
           _courtId = courtId;
@@ -170,7 +172,7 @@ class _ReservationFormState extends State<_ReservationForm> {
         }),
       ),
       const SizedBox(height: AppSpacing.lg),
-      _DurationField(
+      ReservationDurationField(
         minutes: _durationMinutes,
         onChanged: (minutes) => setState(() {
           _durationMinutes = minutes;
@@ -179,7 +181,7 @@ class _ReservationFormState extends State<_ReservationForm> {
       ),
       if (courtAgenda != null) ...[
         const SizedBox(height: AppSpacing.lg),
-        _StartChoices(
+        ReservationStartChoices(
           options: _optionsFor(courtAgenda),
           selected: _start,
           onSelected: (start) => setState(() => _start = start),
@@ -201,108 +203,5 @@ class _ReservationFormState extends State<_ReservationForm> {
     );
 
     return rules.startOptions(_durationMinutes);
-  }
-}
-
-class _CourtField extends StatelessWidget {
-  final DayAgenda agenda;
-  final int? courtId;
-  final ValueChanged<int> onChanged;
-
-  const _CourtField({
-    required this.agenda,
-    required this.courtId,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownButtonFormField<int>(
-      initialValue: courtId,
-      decoration: const InputDecoration(
-        labelText: AppStrings.reservationFormCourt,
-        prefixIcon: Icon(Icons.sports_tennis_rounded),
-      ),
-      items: [
-        for (final courtAgenda in agenda.courts)
-          DropdownMenuItem(
-            value: courtAgenda.court.id,
-            child: Text(courtAgenda.court.name),
-          ),
-      ],
-      onChanged: (value) {
-        if (value != null) onChanged(value);
-      },
-    );
-  }
-}
-
-class _DurationField extends StatelessWidget {
-  final int minutes;
-  final ValueChanged<int> onChanged;
-
-  const _DurationField({required this.minutes, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownButtonFormField<int>(
-      initialValue: minutes,
-      decoration: const InputDecoration(
-        labelText: AppStrings.reservationFormDuration,
-        prefixIcon: Icon(Icons.timelapse_rounded),
-      ),
-      items: [
-        for (final option in SlotRules.durationsInMinutes)
-          DropdownMenuItem(
-            value: option,
-            child: Text(AppStrings.reservationDuration(option)),
-          ),
-      ],
-      onChanged: (value) {
-        if (value != null) onChanged(value);
-      },
-    );
-  }
-}
-
-class _StartChoices extends StatelessWidget {
-  final List<StartOption> options;
-  final ClockTime? selected;
-  final ValueChanged<ClockTime> onSelected;
-
-  const _StartChoices({
-    required this.options,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(AppStrings.reservationFormStart, style: AppTextStyles.labelLarge),
-        const SizedBox(height: AppSpacing.sm),
-        if (!options.any((option) => option.isAvailable))
-          Text(
-            AppStrings.reservationFormNoSlots,
-            style: AppTextStyles.bodyLargeMuted,
-          ),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            for (final option in options)
-              ChoiceChip(
-                label: Text(ReservationFormats.startOption(option)),
-                selected: option.start == selected,
-                onSelected: option.isAvailable
-                    ? (_) => onSelected(option.start)
-                    : null,
-              ),
-          ],
-        ),
-      ],
-    );
   }
 }

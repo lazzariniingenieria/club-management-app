@@ -56,6 +56,8 @@ abstract final class AppRoutes {
   static const String memberHome = '/home';
   static const String memberPayments = '/payments';
   static const String memberReservations = '/reservations';
+  static const String memberReservationRequest = '/reservations/new';
+  static const String memberReservationReview = '/reservations/new/confirm';
   static const String memberProfile = '/profile';
 
   static const String devGallery = '/dev/gallery';
@@ -127,6 +129,8 @@ abstract final class AppRoutes {
         memberHome,
         memberPayments,
         memberReservations,
+        memberReservationRequest,
+        memberReservationReview,
         memberProfile,
       ].contains(location);
 

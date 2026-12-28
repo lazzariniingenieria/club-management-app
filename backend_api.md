@@ -435,6 +435,39 @@ PR #37, en `develop` y todavía no en `main`. Las reservas del socio del token *
 
 Una `PENDING` cuya hora ya pasó **sigue viniendo como `PENDING`**: la API no la vence sola. La app la muestra como "Sin respuesta". Club sin `courtsEnabled` → `400`; la app lee `courtsEnabled` de `GET /api/clubs/me` antes y no llega a pedirlas. Una cuenta sin socio vinculado → `404`.
 
+### `GET /api/me/courts/availability?date=yyyy-MM-dd` — horarios ocupados
+
+PR #37. Las canchas **activas** del club, por nombre, con lo ocupado ese día:
+
+```json
+[ { "courtId": 3, "name": "Cancha de Pádel 1", "type": "Pádel", "openingTime": "08:00:00", "closingTime": "23:00:00",
+    "occupiedSlots": [ { "startTime": "10:00:00", "endTime": "12:00:00" } ] } ]
+```
+
+`occupiedSlots` junta reservas confirmadas de cualquier origen y bloqueos, recortados al horario de la cancha, **sin decir de quién son ni por qué**. Pueden pisarse entre sí. Las `PENDING`, propias o ajenas, no aparecen. Sin `date` o con una fecha ilegible → `400`; club sin `courtsEnabled` → `400`.
+
+### `POST /api/me/reservations` — pedir una reserva
+
+PR #37. Recibe `courtId`, `date`, `startTime` y `endTime` (`HH:mm`); el socio sale del token. `201` con la reserva en **`PENDING`**: la aprueba o la rechaza un admin.
+
+| Status | Cuándo |
+| :--- | :--- |
+| `400` | Inicio o fin que no cae en punto o y media, o duración distinta de 60, 90 o 120 minutos. También las validaciones de `POST /api/reservations`: cancha inactiva, fuera de horario, en el pasado |
+| `404` | La cancha no es del club, o la cuenta no tiene socio vinculado |
+| `409` | El horario ya está confirmado para alguien o bloqueado |
+
+**No rechaza un pedido repetido**: dos `POST` iguales crean dos solicitudes. La app lee las reservas propias antes de enviar para no duplicarlo. Tampoco hay tope de solicitudes ni de anticipación, y un socio en mora puede pedir.
+
+### `PATCH /api/me/reservations/{id}/cancel` — cancelar una reserva propia
+
+PR #37. Cancela una confirmada o retira una pendiente. `200` con `status: "CANCELLED"`. **La app todavía no lo usa.**
+
+| Status | Cuándo |
+| :--- | :--- |
+| `400` | Es una fecha de un turno fijo (la cancela un admin), o ya empezó |
+| `404` | No existe o es de otro socio |
+| `409` | Ya estaba cancelada o fue rechazada |
+
 ### Club — `/api/clubs/me`
 
 ```json
