@@ -31,6 +31,16 @@ class OwnReservation extends Equatable {
   bool isUnansweredAt(DateTime now) =>
       status == OwnReservationStatus.pending && !startsAt.isAfter(now);
 
+  bool canBeCancelledAt(DateTime now) =>
+      !isRecurring && _isActive && startsAt.isAfter(now);
+
+  bool isCancelledByTheClubAt(DateTime now) =>
+      isRecurring && _isActive && startsAt.isAfter(now);
+
+  bool get _isActive =>
+      status == OwnReservationStatus.pending ||
+      status == OwnReservationStatus.confirmed;
+
   @override
   List<Object?> get props => [
         id,

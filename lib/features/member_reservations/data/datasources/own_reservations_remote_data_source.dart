@@ -14,6 +14,8 @@ abstract class OwnReservationsRemoteDataSource {
   Future<List<CourtAvailabilityModel>> fetchAvailability(DateTime day);
 
   Future<void> requestReservation(OwnReservationRequest request);
+
+  Future<void> cancelReservation(int reservationId);
 }
 
 class OwnReservationsRemoteDataSourceImpl
@@ -66,6 +68,13 @@ class OwnReservationsRemoteDataSourceImpl
     return _writer.post(
       ApiConstants.ownReservations,
       OwnReservationModel.bodyFromRequest(request),
+    );
+  }
+
+  @override
+  Future<void> cancelReservation(int reservationId) {
+    return _writer.patch(
+      ApiConstants.ownReservationCancellation(reservationId),
     );
   }
 }

@@ -13,11 +13,13 @@ import '../../domain/entities/own_reservation.dart';
 class OwnReservationTile extends StatelessWidget {
   final OwnReservation reservation;
   final DateTime now;
+  final Widget? action;
 
   const OwnReservationTile({
     super.key,
     required this.reservation,
     required this.now,
+    this.action,
   });
 
   String get _when => AppStrings.reservationDayAndHours(
@@ -54,39 +56,49 @@ class OwnReservationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, tone) = _status;
 
-    return MergeSemantics(
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: AppRadius.mdAll,
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(reservation.courtName, style: AppTextStyles.labelLarge),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(_when, style: AppTextStyles.bodyMedium),
-                  if (reservation.isRecurring)
-                    Text(
-                      AppStrings.ownReservationRecurring,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            AppPill(label: label, tone: tone),
-          ],
-        ),
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: AppColors.border),
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MergeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _details()),
+                const SizedBox(width: AppSpacing.sm),
+                AppPill(label: label, tone: tone),
+              ],
+            ),
+          ),
+          if (action != null)
+            Align(alignment: AlignmentDirectional.centerEnd, child: action),
+        ],
+      ),
+    );
+  }
+
+  Widget _details() {
+    final secondary = AppTextStyles.bodyMedium.copyWith(
+      color: AppColors.textSecondary,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(reservation.courtName, style: AppTextStyles.labelLarge),
+        const SizedBox(height: AppSpacing.xs),
+        Text(_when, style: AppTextStyles.bodyMedium),
+        if (reservation.isRecurring)
+          Text(AppStrings.ownReservationRecurring, style: secondary),
+        if (reservation.isCancelledByTheClubAt(now))
+          Text(AppStrings.ownReservationRecurringCancelHint, style: secondary),
+      ],
     );
   }
 }

@@ -1127,6 +1127,20 @@ class AppStrings {
   static const String ownReservationCancelled = 'Cancelada';
   static const String ownReservationUnanswered = 'Sin respuesta';
   static const String ownReservationRecurring = 'Turno fijo';
+  static const String ownReservationRecurringCancelHint =
+      'Para cancelar esta fecha, avisá en la administración.';
+  static const String ownReservationCancelTitle = '¿Cancelar tu reserva?';
+  static const String ownRequestCancelTitle = '¿Cancelar tu pedido?';
+  static const String ownRequestCancelConfirm = 'Cancelar pedido';
+  static const String ownRequestCancelled = 'Pedido cancelado';
+  static const String ownRequestAlreadyRejected =
+      'La administración ya había rechazado este pedido.';
+  static const String ownReservationNotCancellable =
+      'Este turno ya no se puede cancelar desde la app. Avisá en la administración.';
+
+  static String ownReservationCancelMessage(String court, String when) =>
+      '$court, $when. No se puede deshacer.';
+
   static const String ownReservationsOfflineTitle = 'Sin conexión';
   static const String ownReservationsOfflineMessage =
       'No pudimos cargar tus reservas. Revisá la conexión y probá de nuevo.';

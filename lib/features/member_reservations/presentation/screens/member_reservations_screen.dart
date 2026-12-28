@@ -13,7 +13,7 @@ import '../../../../shared/widgets/status_message_view.dart';
 import '../../domain/entities/own_reservation.dart';
 import '../cubit/own_reservations_cubit.dart';
 import '../cubit/own_reservations_state.dart';
-import '../widgets/own_reservation_tile.dart';
+import '../widgets/cancellable_reservation_tile.dart';
 
 class MemberReservationsScreen extends StatelessWidget {
   const MemberReservationsScreen({super.key});
@@ -139,7 +139,8 @@ class _ReservationsList extends StatelessWidget {
               itemCount: reservations.length,
               separatorBuilder: (_, __) =>
                   const SizedBox(height: AppSpacing.sm),
-              itemBuilder: (_, index) => OwnReservationTile(
+              itemBuilder: (_, index) => CancellableReservationTile(
+                key: ValueKey(reservations[index].id),
                 reservation: reservations[index],
                 now: now,
               ),

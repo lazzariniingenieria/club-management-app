@@ -45,6 +45,18 @@ class OwnReservationModel extends OwnReservation {
     );
   }
 
+  OwnReservationModel withStatus(OwnReservationStatus status) =>
+      OwnReservationModel(
+        id: id,
+        courtId: courtId,
+        courtName: courtName,
+        isRecurring: isRecurring,
+        date: date,
+        startTime: startTime,
+        endTime: endTime,
+        status: status,
+      );
+
   static Map<String, dynamic> bodyFromRequest(OwnReservationRequest request) {
     return {
       _courtIdKey: request.courtId,
