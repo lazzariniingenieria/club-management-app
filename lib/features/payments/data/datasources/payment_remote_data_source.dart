@@ -1,0 +1,130 @@
+import '../../../../core/constants/api_constants.dart';
+import '../../../../core/logging/app_logger.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_contract_guard.dart';
+import '../../../../core/network/api_list_reader.dart';
+import '../../../../core/network/api_object_reader.dart';
+import '../../../../core/network/api_writer.dart';
+import '../../domain/entities/payment_draft.dart';
+import '../models/member_ledger_model.dart';
+import '../models/payment_model.dart';
+import '../models/payment_precheck_model.dart';
+
+abstract class PaymentRemoteDataSource {
+  Future<MemberLedgerModel> fetchLedger(int memberId);
+
+  Future<PaymentPrecheckModel> fetchPrecheck(int memberId);
+
+  Future<List<PaymentModel>> fetchPayments();
+
+  Future<void> recordPayment(PaymentDraft draft);
+
+  Future<void> recordPayments(List<PaymentDraft> drafts);
+
+  Future<void> voidPayment(int paymentId, {String? reason});
+}
+
+class PaymentRemoteDataSourceImpl implements PaymentRemoteDataSource {
+  PaymentRemoteDataSourceImpl(ApiClient apiClient, this._logger)
+      : _listReader = ApiListReader(
+          apiClient: apiClient,
+          logger: _logger,
+          logContext: _logContext,
+        ),
+        _objectReader = ApiObjectReader(
+          apiClient: apiClient,
+          logger: _logger,
+          logContext: _logContext,
+        ),
+        _writer = ApiWriter(
+          apiClient: apiClient,
+          logger: _logger,
+          logContext: _logContext,
+        );
+
+  final AppLogger _logger;
+  final ApiListReader _listReader;
+  final ApiObjectReader _objectReader;
+  final ApiWriter _writer;
+
+  static const String _logContext = 'PaymentRemoteDataSource';
+
+  @override
+  Future<MemberLedgerModel> fetchLedger(int memberId) async {
+    final responses = await _listReader.readLists(
+      paths: [
+        ApiConstants.members,
+        ApiConstants.paymentDelinquency,
+        ApiConstants.memberPaymentHistory(memberId),
+      ],
+      build: (responses) => responses,
+    );
+
+    return _parsed(
+      () async => MemberLedgerModel.fromResponses(
+        memberId: memberId,
+        members: responses[0],
+        delinquency: responses[1],
+        payments: responses[2],
+      ),
+    );
+  }
+
+  @override
+  Future<PaymentPrecheckModel> fetchPrecheck(int memberId) async {
+    final responses = await Future.wait<Object>([
+      _objectReader.readObject(
+        path: ApiConstants.member(memberId),
+        build: (member) => member,
+      ),
+      _listReader.readLists(
+        paths: [ApiConstants.memberPaymentHistory(memberId)],
+        build: (responses) => responses.single,
+      ),
+    ]);
+
+    return _parsed(
+      () async => PaymentPrecheckModel.fromResponses(
+        member: responses[0] as Map<String, dynamic>,
+        payments: responses[1] as List<dynamic>,
+      ),
+    );
+  }
+
+  @override
+  Future<List<PaymentModel>> fetchPayments() async {
+    final rows = await _listReader.readLists(
+      paths: [ApiConstants.payments],
+      build: (responses) => responses.single,
+    );
+
+    return _parsed(() async => PaymentModel.listFromJson(rows));
+  }
+
+  @override
+  Future<void> recordPayment(PaymentDraft draft) {
+    return _writer.post(
+      ApiConstants.payments,
+      PaymentModel.bodyFromDraft(draft),
+    );
+  }
+
+  @override
+  Future<void> recordPayments(List<PaymentDraft> drafts) {
+    return _writer.post(
+      ApiConstants.paymentBatch,
+      PaymentModel.bodyForBatch(drafts),
+    );
+  }
+
+  @override
+  Future<void> voidPayment(int paymentId, {String? reason}) {
+    return _writer.patch(
+      ApiConstants.paymentVoiding(paymentId),
+      body: reason == null ? null : {PaymentModel.reasonKey: reason},
+    );
+  }
+
+  Future<T> _parsed<T>(Future<T> Function() build) =>
+      guardContract(build, logger: _logger, logContext: _logContext);
+}
