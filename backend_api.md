@@ -16,6 +16,8 @@ Fuente de verdad única de lo que la API expone. Ante una duda sobre endpoints, 
 
 **Los pagos propios del socio** (`GET /api/me/payments`, §6) vienen del [PR #34](https://github.com/lazzariniingenieria/club-management-api/pull/34) de la API. **Está en `develop` (test) desde el 2026-12-01 (`8522751`), y todavía no en `main` (producción).**
 
+**Los arreglos del escaneo de bugs** vienen del [PR #42](https://github.com/lazzariniingenieria/club-management-api/pull/42) de la API, **abierto el 2026-12-29 y todavía sin mergear**. Una ruta que no existe, un método no soportado o un body que no es JSON pasan de `500` a `404`, `405` y `415` (§4). El `PATCH` de un admin responde el `409` de "promovelo" y le corta las sesiones si cambia el socio vinculado (§5). Un período de `periodsCovered` que no es día 1 da `400` (§6). Nada de eso cambia lo que la app manda ni lo que lee.
+
 **Cómo se refresca**: releer `controller/`, `dto/`, `entity/`, `security/` (incluido `JwtAuthenticationFilter`), `config/SecurityConfig`, `exception/GlobalExceptionHandler` y `db/migration/` — eso es todo el contrato. Actualizar lo que cambió y mover el commit de arriba.
 
 **Qué no va acá**: pantallas, flujos y entregas van en [app_flows.md](app_flows.md); reglas de código, en [CLAUDE.md](CLAUDE.md).
@@ -105,7 +107,7 @@ DNI + contraseña, sin proveedor externo. El `dni` es único **por club**, así 
 - `401` si el refresh está vencido, revocado, ya rotado, o si la cuenta quedó desactivada.
 - Reusar un token rotado rechaza esa llamada, pero **no invalida los demás tokens vivos** de la cuenta.
 
-**Un `401` en `/auth/refresh` es cerrar sesión; en cualquier otro endpoint es refrescar y reintentar una vez.** Sin esa distinción por endpoint, un refresh vencido entra en bucle.
+**Un `401` en `/auth/refresh` es cerrar sesión; en cualquier otro endpoint es refrescar y reintentar una vez.** Sin esa distinción por endpoint, un refresh vencido entra en bucle. Solo un `401` o `400` del refresh cierra la sesión. Si el refresh no llega al servidor (sin conexión o timeout) o el servidor falla (`5xx`), el refresh token sigue siendo válido: cerrar la sesión ahí saca al usuario por un corte de señal.
 
 ### Corte de sesión
 
@@ -147,8 +149,10 @@ El envelope sale siempre como `application/json`, aunque el pedido haya mandado 
 
 | Status | Cuándo |
 | :--- | :--- |
-| `400` | Validación fallida (`details` por campo), body ilegible, `paidByMemberId` fuera del grupo familiar, `periodsCovered` con repetidos, rango `from` > `to` en la búsqueda de pagos o `paidFrom` > `paidTo` en el reporte, query param con un valor que no se puede parsear, el alta de la cuenta de un socio en un club sin `memberAppEnabled`, dado de baja o sin DNI, o borrarle el DNI a un socio que tiene cuenta (§5) |
-| `404` | El recurso no existe **en tu club** — indistinguible de uno de otro club, porque todo filtra por el `clubId` del token. Aplica a socios, grupos, pagos y admins |
+| `400` | Validación fallida (`details` por campo), body ilegible, `paidByMemberId` fuera del grupo familiar, `periodsCovered` con repetidos, rango `from` > `to` en la búsqueda de pagos o `paidFrom` > `paidTo` en el reporte, query param con un valor que no se puede parsear, el alta de la cuenta de un socio en un club sin `memberAppEnabled`, dado de baja o sin DNI, borrarle el DNI a un socio que tiene cuenta (§5), o con el PR #42, un período de `periodsCovered` que no es día 1 (§6) |
+| `404` | El recurso no existe **en tu club** — indistinguible de uno de otro club, porque todo filtra por el `clubId` del token. Aplica a socios, grupos, pagos y admins. Con el PR #42, también una ruta que no existe (antes, `500`) |
+| `405` | Con el PR #42: la ruta existe pero no con ese método (antes, `500`) |
+| `415` | Con el PR #42: el body no viene como `application/json` (antes, `500`) |
 | `409` | DNI ya usado en el club (en el `PATCH` de un socio con cuenta, también por otra cuenta), nombre y apellido que ya tiene otro socio (PR #30), un socio que ya tiene cuenta al crearle una (PR #33), un período que el socio ya tiene pago, un pago que ya estaba anulado, un socio que ya tiene grupo al crear un grupo con `memberIds`, o cualquier otra violación de constraint |
 | `500` | Excepción no manejada |
 
@@ -211,11 +215,11 @@ El envelope sale siempre como `application/json`, aunque el pedido haya mandado 
 
 **`POST`** — `dni` requerido (≤ 20, único entre las cuentas del club), `password` requerida (**de 8 caracteres a 72 bytes UTF-8**: `@MaxUtf8Bytes`, porque BCrypt ignora lo que sigue; las letras con tilde y la ñ cuentan como dos), `email` y `memberId` opcionales. O sea que **la contraseña inicial la define el SUPER_ADMIN**: la API no genera ninguna. El `role` lo fija el servidor en `ADMIN`.
 
-**`PATCH`** sobrescribe `dni`, `email` y `memberId`: mandar el body sin `memberId` **desvincula** al admin de su socio. Vincular un socio a un admin dado de baja da `400` (PR #35): hay que reactivarlo antes.
+**`PATCH`** sobrescribe `dni`, `email` y `memberId`: mandar el body sin `memberId` **desvincula** al admin de su socio. Vincular un socio a un admin dado de baja da `400` (PR #35): hay que reactivarlo antes. **Con el PR #42, si el `memberId` cambia** (otro socio, o desvincularlo), la API registra `sessions_revoked_at` y revoca los refresh tokens de ese admin, porque su token trae el socio anterior: su próximo pedido da `401`, el refresh también, y la app lo lleva al ingreso. Si el `memberId` queda igual, las sesiones siguen.
 
 **El listado solo devuelve `role = ADMIN`.** El `SUPER_ADMIN` es una única cuenta seedeada en base y nunca aparece, así que no existe la fila que se podría dar de baja por error. Los admins dados de baja sí siguen en el listado, con `active: false`.
 
-**Tres fuentes de `409` acá**: DNI repetido, `memberId` ya tomado por otra cuenta (`UNIQUE (member_id)`) y, en el `POST`, un socio que ya tiene cuenta `MEMBER` (PR #33: hay que promoverla con `/promote`, no crear otra). La API chequea esa última primero. Sin `code` estable (§4), distinguirlas obliga a leer el `message`. Un `memberId` que no es un socio del club da `404`.
+**Tres fuentes de `409` acá**: DNI repetido, `memberId` ya tomado por otra cuenta (`UNIQUE (member_id)`) y, en el `POST`, un socio que ya tiene cuenta `MEMBER` (PR #33: hay que promoverla con `/promote`, no crear otra). Con el PR #42, el `PATCH` también responde ese `409` en vez del genérico de la constraint. La API chequea esa última primero. Sin `code` estable (§4), distinguirlas obliga a leer el `message`. Un `memberId` que no es un socio del club da `404`.
 
 **`POST /api/admins/promote`** (PR #35) — convierte la cuenta `MEMBER` de un socio en `ADMIN`: la misma cuenta, con el mismo DNI y la misma contraseña. Body `{ "memberId": 34 }`. `200` + `AdminResponse` con `role: "ADMIN"`. Revoca las sesiones del socio: el token viejo trae el rol anterior. `400` sin `memberId`, `404` si el socio no es del club **o no tiene cuenta `MEMBER`** (ninguna, o ya es `ADMIN`). `400` también si la cuenta del socio está inactiva (el socio está dado de baja). El email se carga después con `PATCH /{id}`.
 
@@ -505,7 +509,7 @@ PR #37. Cancela una confirmada o retira una pendiente. `200` con `status: "CANCE
 
 **`amount` es por período, no el total.** El servidor crea **una fila por cada fecha de `periodsCovered`, cada una con el `amount` completo**: pagar junio y julio con `amount: 15000` registra dos pagos de 15 000, o sea 30 000. Devuelve el array de pagos creados, todo en una transacción.
 
-Convención de `periodsCovered`: el **primer día del mes** que se paga — `"2026-07-01"` es la cuota de julio de 2026.
+Convención de `periodsCovered`: el **primer día del mes** que se paga — `"2026-07-01"` es la cuota de julio de 2026. Sin el PR #42, la API no lo valida y guarda cualquier día. Con él, otro día da `400` con el detalle `"periodsCoveredOnFirstDayOfMonth: each period must be the first day of its month"`, también en cada entrada del batch.
 
 **`paidByMemberId`**: nulo o igual a `memberId` se guarda como `null` ("pagó el propio socio" se representa con `null`). Si viene otro socio, tiene que **compartir un `familyGroupId` no nulo** con el socio de la cuota, o `400`; dos socios los dos sin grupo no cuentan como el mismo grupo. No hay cuota familiar compartida: siempre se paga la cuota de un socio.
 
