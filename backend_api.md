@@ -542,7 +542,7 @@ PR #34. Para **cualquier cuenta vinculada a un socio** (`MEMBER`, o un admin con
 
 - `payments` trae **solo los pagos no anulados**, por `periodCovered` descendente. No expone quién lo cargó, quién lo anuló ni el motivo, **ni quién pagó** cuando lo hizo un familiar.
 - `lastPeriodCovered` es el del primer pago (`null` si nunca pagó). `daysOverdue` se calcula igual que en `GET /api/payments/delinquency` (§7) y es `0` si el socio está dado de baja.
-- `unpaidPeriods` ([PR #38](https://github.com/lazzariniingenieria/club-management-api/pull/38), en `develop` y todavía no en `main`) son los meses que adeuda: el primer día de cada uno, en orden, desde el siguiente al último pago (o el mes de alta si nunca pagó) hasta el mes actual **del club**. `[]` si `daysOverdue` es `0` o si está dado de baja. La app muestra esos meses tal cual: no los calcula ni usa la fecha del celular.
+- `unpaidPeriods` ([PR #38](https://github.com/lazzariniingenieria/club-management-api/pull/38), en `develop` y todavía no en `main`) son los meses que adeuda: el primer día de cada uno, en orden, desde el siguiente al último pago (o el mes de alta si nunca pagó) hasta el mes actual **del club**. Con el PR #43, van desde el primer mes sin pagar desde el alta hasta el mes actual, **sin los meses pagos del medio** (§7). `[]` si `daysOverdue` es `0` o si está dado de baja. La app muestra esos meses tal cual: no los calcula ni usa la fecha del celular.
 - No trae ni el nombre ni el estado del socio.
 
 ### `GET /api/me` — los datos del propio socio
@@ -605,19 +605,25 @@ Query params `paidFrom` y `paidTo`, los dos requeridos, en formato `"2026-10-01"
 
 Nunca es una columna guardada: se computa en cada llamada, así que no puede desincronizarse.
 
+**Con el [PR #43](https://github.com/lazzariniingenieria/club-management-api/pull/43) de la API** (abierto el 2026-12-29, todavía sin mergear), la mora **cuenta los meses salteados**:
+
 ```
-lastPeriodCovered = MAX(period_covered) de los pagos no anulados del socio   // null si nunca pagó
-coverageStart     = lastPeriodCovered != null ? lastPeriodCovered + 1 mes
-                                              : primer día del mes de member.joinedAt
-daysOverdue       = max(0, días entre coverageStart y hoy)
+paidPeriods       = los meses de los pagos no anulados del socio
+firstUnpaidPeriod = primer día del mes de member.joinedAt, avanzando mes a mes mientras esté en paidPeriods
+daysOverdue       = max(0, días entre firstUnpaidPeriod y hoy)
+lastPeriodCovered = MAX(period_covered) de los pagos no anulados   // null si nunca pagó
 ```
 
-- **No hay días de gracia**: quien pagó septiembre figura con 5 días de mora el 6 de octubre.
-- **Un socio recién creado nace en mora.** `joinedAt` es la fecha del alta y `coverageStart` el primer día de ese mes, así que uno cargado el día 20 aparece con 19 días. No hay forma de dar de alta a alguien al día salvo registrarle el pago del mes.
-- Se mide en **días**, no en cuotas ni en meses.
-- **Ignora los huecos**: quien pagó enero y después diciembre figura al día, porque solo se mira el máximo. La API no modela cuotas adeudadas una por una.
+Un socio que entró en enero y solo pagó abril, al 10 de mayo debe 129 días (desde el 1 de enero) y sus `unpaidPeriods` son enero, febrero, marzo y mayo. `lastPeriodCovered` sigue siendo el último mes pago, así que **un socio puede tener `lastPeriodCovered` en el mes actual y estar moroso igual**: para saber si está al día, mirar `daysOverdue`, nunca `lastPeriodCovered`.
+
+**Sin el PR #43** (hoy en `develop` y en `main`) la mora corre desde el mes siguiente a `lastPeriodCovered` e **ignora los huecos**: quien pagó enero y después diciembre figura al día.
+
+- **No hay días de gracia**: quien pagó hasta septiembre figura con 5 días de mora el 6 de octubre.
+- **Un socio recién creado nace en mora**, a propósito (decidido el 2026-12-29: al dar de alta a un socio, se le cobra ese mes). `joinedAt` es la fecha del alta y la mora arranca el primer día de ese mes, así que uno cargado el día 20 aparece con 19 días hasta que se le registra el pago del mes.
+- Se mide en **días**, no en cuotas ni en meses. Los meses adeudados uno por uno están solo en `unpaidPeriods` de `GET /api/me/payments` (§6).
+- Los meses pagos antes del alta no cuentan: no cubren el mes del alta.
 - No mira quién pagó: `paidByMemberId` no afecta el cálculo.
-- **Ignora los pagos anulados**: anular el último mes pago vuelve a correr la mora desde ese mes.
+- **Ignora los pagos anulados**: anular un mes pago lo vuelve a dejar adeudado. Con el PR #43, la mora corre desde ese mes si es el primero sin pagar; sin él, solo si era el último pago.
 - `status` y mora son **dos ejes independientes** — un socio puede estar `ACTIVE` y en mora a la vez — y la API nunca los combina en un solo estado.
 
 ---
