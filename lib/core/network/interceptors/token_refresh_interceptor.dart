@@ -27,6 +27,8 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
     ApiConstants.refresh,
   };
 
+  static const Set<int> _refreshRejectionStatuses = {400, 401};
+
   @override
   Future<void> onError(
     DioException err,
@@ -49,7 +51,10 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
     try {
       accessToken = await _refreshTokens(refreshToken);
     } on DioException catch (error) {
-      return _expireSession(err, handler, 'refresh rejected', cause: error);
+      if (_refreshWasRejected(error)) {
+        return _expireSession(err, handler, 'refresh rejected', cause: error);
+      }
+      return _keepSession(err, handler, error);
     }
 
     if (accessToken == null) {
@@ -126,6 +131,37 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
 
   String _authorization(String accessToken) =>
       '${ApiConstants.bearerPrefix} $accessToken';
+
+  bool _refreshWasRejected(DioException error) =>
+      _refreshRejectionStatuses.contains(error.response?.statusCode);
+
+  void _keepSession(
+    DioException err,
+    ErrorInterceptorHandler handler,
+    DioException refreshError,
+  ) {
+    logger.warning(
+      'Could not refresh the session for ${err.requestOptions.path}: '
+      '${refreshError.type}, status ${refreshError.response?.statusCode}',
+      context: _logContext,
+    );
+
+    handler.next(_failureKeepingSession(err, refreshError));
+  }
+
+  DioException _failureKeepingSession(
+    DioException err,
+    DioException refreshError,
+  ) {
+    if (refreshError.response != null) return refreshError;
+
+    return DioException(
+      requestOptions: err.requestOptions,
+      type: DioExceptionType.connectionError,
+      error: refreshError,
+      message: 'Could not reach the server to refresh the session',
+    );
+  }
 
   Future<void> _expireSession(
     DioException err,

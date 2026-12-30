@@ -539,7 +539,7 @@ Una ruta con un `:familyGroupId` que no es un número vuelve a Socios, igual que
 3. `member` fuera de su shell (incluido `/admin/*`) → `/home`. El admin y el superAdmin fuera de `/admin/*` (incluido el shell del socio) → `/admin`.
 4. `member` intentando `/admin/*` → fuera de la superficie admin.
 5. `admin` intentando `/admin/admins` → fuera; solo `superAdmin`.
-6. Sesión expirada (401 no recuperable del interceptor) → `/login` con mensaje de sesión vencida.
+6. Sesión expirada (401 no recuperable del interceptor) → `/login` con mensaje de sesión vencida. Solo cuenta como expirada si la API rechaza el refresh (`401` o `400`). Un refresh sin conexión, con timeout o con un `5xx` deja la sesión como está: la pantalla muestra su error de siempre (sin conexión, o del servidor) y *Reintentar* vuelve a probar.
 
 Las rutas con `:memberId` que no es un número vuelven a Socios en lugar de abrir una pantalla rota.
 

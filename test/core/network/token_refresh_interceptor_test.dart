@@ -215,6 +215,115 @@ void main() {
     });
   });
 
+  group('when the refresh does not get an answer from the server', () {
+    setUp(() {
+      storage.values[StorageKeys.accessToken] = 'stale-access-token';
+      storage.values[StorageKeys.refreshToken] = 'valid-refresh-token';
+    });
+
+    Responder refreshFailsWith(DioExceptionType type) {
+      return (options, callCount) {
+        if (options.path == ApiConstants.refresh) {
+          throw DioException(requestOptions: options, type: type);
+        }
+        return jsonResponse(401, {'message': 'expired'});
+      };
+    }
+
+    Future<void> requestIgnoringError() {
+      return dio
+          .get<Map<String, dynamic>>(protectedPath)
+          .catchError((Object _) => Response<Map<String, dynamic>>(
+                requestOptions: RequestOptions(path: protectedPath),
+              ));
+    }
+
+    test('keeps the stored session when the connection drops', () async {
+      buildClient(refreshFailsWith(DioExceptionType.connectionError));
+
+      await requestIgnoringError();
+      await flushExpiryEvents();
+
+      expect(storage.values[StorageKeys.accessToken], 'stale-access-token');
+      expect(storage.values[StorageKeys.refreshToken], 'valid-refresh-token');
+      expect(expiryEvents, isEmpty);
+    });
+
+    test('keeps the stored session when the refresh times out', () async {
+      buildClient(refreshFailsWith(DioExceptionType.receiveTimeout));
+
+      await requestIgnoringError();
+      await flushExpiryEvents();
+
+      expect(storage.values[StorageKeys.refreshToken], 'valid-refresh-token');
+      expect(expiryEvents, isEmpty);
+    });
+
+    test('reports the original request as not reaching the server', () async {
+      buildClient(refreshFailsWith(DioExceptionType.receiveTimeout));
+
+      await expectLater(
+        dio.get<Map<String, dynamic>>(protectedPath),
+        throwsA(isA<DioException>()
+            .having((error) => error.type, 'type',
+                DioExceptionType.connectionError)
+            .having((error) => error.requestOptions.path, 'path',
+                protectedPath)),
+      );
+    });
+
+    test('does not replay the original request', () async {
+      final adapter =
+          buildClient(refreshFailsWith(DioExceptionType.connectionError));
+
+      await requestIgnoringError();
+
+      expect(adapter.callsTo(ApiConstants.refresh), 1);
+      expect(adapter.callsTo(protectedPath), 1);
+    });
+  });
+
+  group('when the server fails while refreshing', () {
+    setUp(() {
+      storage.values[StorageKeys.accessToken] = 'stale-access-token';
+      storage.values[StorageKeys.refreshToken] = 'valid-refresh-token';
+    });
+
+    ResponseBody refreshAnswers(int status, RequestOptions options) {
+      return options.path == ApiConstants.refresh
+          ? jsonResponse(status, {'message': 'refresh failed'})
+          : jsonResponse(401, {'message': 'expired'});
+    }
+
+    test('a 500 keeps the session and surfaces the server error', () async {
+      buildClient((options, callCount) => refreshAnswers(500, options));
+
+      await expectLater(
+        dio.get<Map<String, dynamic>>(protectedPath),
+        throwsA(isA<DioException>().having(
+            (error) => error.response?.statusCode, 'status', 500)),
+      );
+      await flushExpiryEvents();
+
+      expect(storage.values[StorageKeys.refreshToken], 'valid-refresh-token');
+      expect(expiryEvents, isEmpty);
+    });
+
+    test('a 400 rejects the refresh token and expires the session', () async {
+      buildClient((options, callCount) => refreshAnswers(400, options));
+
+      await dio
+          .get<Map<String, dynamic>>(protectedPath)
+          .catchError((Object _) => Response<Map<String, dynamic>>(
+                requestOptions: RequestOptions(path: protectedPath),
+              ));
+      await flushExpiryEvents();
+
+      expect(storage.values, isEmpty);
+      expect(expiryEvents, hasLength(1));
+    });
+  });
+
   group('when there is no refresh token stored', () {
     test('reports the session as expired without calling refresh', () async {
       storage.values[StorageKeys.accessToken] = 'stale-access-token';
